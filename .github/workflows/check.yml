@@ -1,0 +1,50 @@
+name: Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  words:
+    name: Types, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn typecheck
+      - run: yarn lint
+      - run: yarn test
+
+  browsers:
+    name: Chrome, Firefox and WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The site's own address, as the deploy workflow publishes it.
+      PUBLIC_PATH: /
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+      - run: yarn playwright install --with-deps chromium firefox webkit
+      - run: yarn test:browser
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failed-tests
+          path: test-results
