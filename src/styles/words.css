@@ -78,6 +78,11 @@
   gap: 0.1rem 1.25rem;
 }
 
+.tags-name {
+  align-content: center;
+  min-width: 3rem;
+}
+
 .tags a,
 .tags button {
   align-items: center;

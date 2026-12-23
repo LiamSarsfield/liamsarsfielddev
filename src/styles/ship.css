@@ -27,6 +27,12 @@
   -webkit-user-select: none;
 }
 
+/* Safari hands `user-select: none` down to fields, and then nothing can be typed in them. */
+.ship :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .ship .stage {
   flex: 1;
   min-height: 0;
@@ -39,7 +45,7 @@
   height: 100%;
   opacity: 0;
   outline: 0;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   transition: opacity 0.4s;
   width: 100%;
 }
@@ -94,7 +100,23 @@
   opacity: 1;
 }
 
-.flying .caption {
+/* What has the keyboard's focus, when neither the page nor the glass shows it. */
+.focused {
+  background: rgb(5 7 12 / 86%);
+  border: 2px solid var(--lit);
+  border-radius: 6px;
+  font-size: 0.9375rem;
+  left: 50%;
+  max-width: 60%;
+  padding: 0.4rem 0.9rem;
+  pointer-events: none;
+  position: absolute;
+  top: 4rem;
+  transform: translateX(-50%);
+}
+
+.flying .caption,
+.ship .site:not(.drawing) .focused {
   display: none;
 }
 
@@ -138,7 +160,7 @@
   position: absolute;
   text-align: center;
   top: calc(50% - 2.75rem);
-  touch-action: none;
+  touch-action: pinch-zoom;
   width: 4rem;
 }
 
@@ -160,7 +182,7 @@
   inset: 0;
   margin: 0;
   position: absolute;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   width: 100%;
 }
 
@@ -209,7 +231,6 @@
   padding: 0.5rem 0.75rem 0.25rem;
   position: absolute;
   top: 0;
-  transition: opacity 0.3s;
   width: 31%;
 }
 
@@ -235,11 +256,9 @@
   opacity: 0.75;
 }
 
-.asking .layer {
-  opacity: 0.4;
-}
-
-.asking .layer.on {
+/* The layer a request is passing through. */
+.layer.on {
+  box-shadow: 0 0 0 2px var(--lit);
   opacity: 1;
 }
 
@@ -435,6 +454,53 @@
     overflow: auto;
     width: auto;
   }
+
+  /* An advert has to be pasted somewhere, so this form lies over the glass, beside its heading. */
+  .ship .drawing.near[data-page='match'] .words {
+    animation: arrive 0.4s 1s both;
+    clip-path: none;
+    height: auto;
+    left: calc(50% + 6svh);
+    overflow: visible;
+    top: 10svh;
+    width: min(46svh, 36vw);
+  }
+
+  .ship .drawing.near[data-page='match'] .words > :not(form) {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+
+  .ship .words form {
+    align-items: center;
+    background: rgb(5 7 12 / 72%);
+    column-gap: 0.75rem;
+    display: grid;
+    font-size: 0.8125rem;
+    grid-template: 'ask check' 'field field' / 1fr auto;
+    margin: 0;
+  }
+
+  .ship .words form label {
+    grid-area: ask;
+  }
+
+  .ship .words form textarea {
+    grid-area: field;
+    margin-block: 0.25rem 0;
+    resize: none;
+  }
+
+  .ship .words form .row {
+    border: 1px solid;
+    border-radius: 4px;
+    grid-area: check;
+    padding: 0.4rem 0.75rem;
+    width: auto;
+  }
 }
 
 @keyframes arrive {
@@ -445,6 +511,10 @@
 
 /* A small screen has the ship on top, and its words below. `SiteApp.vue` uses the same rule. */
 @media (max-width: 900px), (max-aspect-ratio: 1/1), (max-height: 540px) {
+  .ship {
+    --sky: min(100vw, 80svh);
+  }
+
   .ship .site {
     height: auto;
     min-height: 100svh;
@@ -453,10 +523,15 @@
 
   .ship .stage {
     flex: none;
-    height: min(100vw, 80svh);
   }
 
-  .layers {
+  .stage canvas {
+    height: var(--sky);
+  }
+
+  /* The words are in view here, and show their own focus. */
+  .layers,
+  .focused {
     display: none;
   }
 
@@ -464,18 +539,19 @@
     width: 90%;
   }
 
+  /* Between the game and the timeline, with room for its longest message so nothing below moves. */
   .stage .flight {
+    align-content: center;
     border-radius: 0;
-    bottom: auto;
     max-width: none;
-    top: 100%;
+    min-height: 10rem;
+    position: static;
+    transform: none;
     width: 100%;
-    z-index: 2;
   }
 
   .paddle {
-    top: auto;
-    bottom: 0.75rem;
+    top: calc(var(--sky) - 6.25rem);
   }
 
   .ship .timeline {
@@ -524,7 +600,7 @@
     order: 0;
   }
 
-  .on-touch {
+  .ship .on-touch {
     display: inline-flex !important;
   }
 

@@ -1,10 +1,11 @@
 <template>
   <h1>{{ projects.title }}</h1>
   <p>{{ projects.about }}</p>
-  <LinkRows :links="sideProjects" />
+  <LinkRows :links="projectLinks" />
 </template>
 
 <script setup lang="ts">
-import { projects, sideProjects } from '../../content';
+import { projects } from '../../content';
+import { projectLinks } from '../../site/lookup';
 import LinkRows from './LinkRows.vue';
 </script>

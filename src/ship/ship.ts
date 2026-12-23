@@ -1,7 +1,7 @@
 import { info, jobs, ship as shipWords } from '../content';
 import { jobBy, usedAt } from '../site/lookup';
 import type { Route } from '../site/routes';
-import type { Ship, Site } from '../site/site';
+import { tracedJob, type Ship, type Site } from '../site/site';
 import * as camera from './camera';
 import { advance, COURSE, FAR, newFlight, paddedRocks, rocksAhead, steerTo } from './flight';
 import type { Flight } from './flight';
@@ -135,10 +135,7 @@ export class ShipEngine implements Ship {
     if (state.near) this.faceForward();
     if (route.page === 'ship' && before.page !== 'ship') this.inside = route.job ? 1 : 0;
     this.shownStep = state.step;
-    this.request = null;
-    this.deck.lightNote(null);
-    this.flight = null;
-    state.flight.phase = 'off';
+    this.stopWhatMoves();
     if (route.page === 'fly' && !state.still) this.startFlight();
     if (route.page === 'plain') {
       if (state.still) this.drain = 1;
@@ -176,6 +173,27 @@ export class ShipEngine implements Ship {
     this.glass.shownAt = LONG_AGO;
     this.hovered = null;
     this.needsPaint = true;
+  }
+
+  motionChanged() {
+    const { state } = this.site;
+    const { route, still } = state;
+    if (state.opening) return this.endOpening();
+    this.stopWhatMoves();
+    if (still) {
+      this.journey = 9;
+      this.game = this.leavingGame = 0;
+      this.shownStep = state.step;
+    } else if (route.page === 'fly') this.startFlight();
+    this.relayout();
+  }
+
+  /** Ends a request on its way, and the game. */
+  private stopWhatMoves() {
+    this.request = null;
+    this.deck.lightNote(null);
+    this.flight = null;
+    this.site.state.flight.phase = 'off';
   }
 
   sendRequest(slow: boolean) {
@@ -485,7 +503,7 @@ export class ShipEngine implements Ship {
         const { route } = state;
         const job = route.page === 'ship' && route.job ? jobBy(route.job) : undefined;
         state.caption = request.slow
-          ? shipWords.traceDone
+          ? shipWords.traceDone(tracedJob.name)
           : shipWords.requestDone(job?.name ?? shipWords.title);
         this.request = null;
         this.deck.lightNote(null);

@@ -4,6 +4,7 @@
     :data-page="state.route.page"
     :class="{
       flying: state.flight.phase !== 'off',
+      near: state.near,
       opening: state.opening,
       drawing: state.drawing,
       leaving: state.route.page === 'plain',
@@ -156,7 +157,7 @@ onMounted(() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const read = () => {
     isStacked.value = stacked.matches;
-    state.still = still.matches;
+    site.setStill(still.matches);
   };
   read();
   stacked.addEventListener('change', read);

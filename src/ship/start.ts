@@ -30,7 +30,7 @@ export async function startShip(site: Site, deck: Deck, options: StartOptions) {
   const { state } = site;
   const stopWatching = [
     watch(
-      () => state.focused?.key,
+      () => state.focused,
       () => ship.focusChanged(),
     ),
     watch(deck.isStacked, () => ship.relayout()),

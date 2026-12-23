@@ -14,6 +14,7 @@ Only add facts that Liam gave: ask when a number, a date or a tool is missing.
 ### Add a job
 
 1. Add an object to the end of `jobs` in `src/content.ts`. The `Job` type says what each field is.
+   For `layout`, `ledger` is ready-made and fits any job.
 2. Give the job that was the latest its end year in `to`. Only the last job has `to: null`.
 3. Give each piece of work a `slug`, `name`, `summary` and `points`. `result`, `links` and `example`
    are optional. Without an `example` its page shows the words alone.
@@ -50,7 +51,12 @@ drawing needs three things: a name and place in `scenes.ts`, a branch with its `
 - The site works without the ship. `SiteState` in `src/site/site.ts` holds everything, and the ship
   only draws it.
 - Every command that can be typed has a button, and typing is never needed.
-- With reduced motion there are no flights and no game. Read `state.still`.
+- With reduced motion there are no flights and no game, also when a visitor turns it on halfway.
+  Read `state.still`, and change it with `setStill`.
+- What needs the ship or motion is hidden without it, with the classes `needs-ship` and
+  `needs-motion`.
+- On a wide window the words lie hidden behind the ship. A control there needs a `data-key` with a
+  twin on the glass, or its name is shown over the ship while it has the focus.
 - Text keeps a contrast of at least 4.5 to 1.
 - In a shader, keep `dFdx`, `dFdy` and `fwidth` outside branches. A shader has to compile in a
   fraction of a second, so give a new drawing its own `id` and it is compiled only when needed.

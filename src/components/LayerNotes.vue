@@ -1,5 +1,5 @@
 <template>
-  <div class="layers" :class="{ on: shown && !state.xray, asking: lit !== null }">
+  <div class="layers" :class="{ on: shown && !state.xray }">
     <div
       v-for="(layer, index) in layers"
       :key="index"

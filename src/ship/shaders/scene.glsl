@@ -1188,12 +1188,12 @@ vec3 lightSurface(Surface s, Ray ray) {
   return colour;
 }
 
-vec3 shadeShip(Ray ray, float depth) {
+vec3 shadeShip(Ray ray, float depth, vec3 pixelAcross, vec3 pixelUp) {
   Surface s;
   s.depth = depth;
   s.at = ray.origin + ray.dir * depth;
-  s.pixelAcross = dFdx(s.at);
-  s.pixelUp = dFdy(s.at);
+  s.pixelAcross = pixelAcross;
+  s.pixelUp = pixelUp;
   s.normal = surfaceNormal(s.at, .0010);
 
   // The samples for the normal have moved hitMaterial and hitShift, so ask again at the point.
@@ -1375,8 +1375,12 @@ void main() {
   float steps;
   vec3 colour;
   bool solid = marchShip(ray, depth, steps);
+  // Taken here for every pixel, because inside the branch their result is undefined.
+  vec3 at = ray.origin + ray.dir * depth;
+  vec3 pixelAcross = dFdx(at);
+  vec3 pixelUp = dFdy(at);
   if (solid) {
-    colour = shadeShip(ray, depth);
+    colour = shadeShip(ray, depth, pixelAcross, pixelUp);
   } else {
     colour = sky(ray.worldDir, true);
     depth = FAR;

@@ -28,7 +28,7 @@ export interface Picture {
   width: number;
   height: number;
   detail: number;
-  /** The canvas's own size, which the finished picture fills. */
+  /** Seconds the ship has been drawn for, or one fixed moment when nothing should move. */
   now: number;
   pose: Pose;
   screen: Screen;

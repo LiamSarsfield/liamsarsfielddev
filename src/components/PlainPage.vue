@@ -35,7 +35,10 @@
       <h2>{{ projects.title }}</h2>
       <ul>
         <li v-for="side in sideProjects" :key="side.name">
-          <OutsideLink :link="side" />. {{ side.about }}
+          <OutsideLink :link="side" />. {{ side.about }}.
+          <template v-for="link in side.links" :key="link.href">
+            <OutsideLink :link="link" />, {{ link.about }}.
+          </template>
         </li>
       </ul>
     </section>

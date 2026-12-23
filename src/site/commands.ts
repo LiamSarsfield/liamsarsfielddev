@@ -1,5 +1,5 @@
 import { jobs, subjects, toolAliases } from '../content';
-import { jobTools, latestJob } from './lookup';
+import { allTools, latestJob } from './lookup';
 import type { Route } from './routes';
 
 /** Things the ship does without going to another page. */
@@ -64,7 +64,7 @@ export const findJob = (typed: string) => {
 };
 
 const findTool = (typed: string) =>
-  jobTools.find((tool) =>
+  allTools.find((tool) =>
     [tool, ...(toolAliases[tool] ?? [])].some((name) => squash(name) === typed),
   );
 
@@ -86,6 +86,13 @@ function findWork(typed: string): Route | undefined {
         work.words.some((word) => word === typed || (typed.length > 3 && word.startsWith(typed))),
     );
   return found?.route;
+}
+
+/** What a typed line cannot do without: the drawn ship, and the visitor's leave to move it. */
+export function needsOf(line: string): { ship: boolean; motion: boolean } {
+  const command = interpret(line);
+  const isGame = command !== undefined && 'go' in command && command.go.page === 'fly';
+  return { ship: isGame || (command !== undefined && 'do' in command), motion: isGame };
 }
 
 /** Works out what a typed line means. An empty line means nothing. */

@@ -14,6 +14,8 @@ export interface Ship {
   stepChanged(before: number): void;
   playedAgain(): void;
   picturePicked(): void;
+  /** The device now asks for less motion, or no longer does. */
+  motionChanged(): void;
   sendRequest(slow: boolean): void;
   faceForward(): void;
   steer(lane: number): void;
@@ -40,8 +42,8 @@ export interface SiteState extends ExampleState {
   flight: { phase: 'off' | 'waiting' | 'flying' | 'done'; dodged: number; place: string };
   typed: string;
   /**
-   * The link or button with the keyboard's focus. Its twin on the glass has the same key, and the
-   * ship lights that twin and sets `onGlass`. Without a twin the label is shown as the caption.
+   * The link, button or slider with the keyboard's focus. Its twin on the glass has the same key,
+   * and the ship lights that twin and sets `onGlass`. Without a twin its label is shown instead.
    */
   focused: { key: string; label: string; onGlass: boolean } | null;
   /** The device asks for less motion. */
@@ -184,10 +186,13 @@ export function createSite(route: Route, base = '/') {
 
   function sendRequest(slow: boolean) {
     const { route } = state;
-    if (route.page !== 'ship' || !route.job) open({ page: 'ship', job: requestJob });
+    // Any job can send a request, but the slow one tells of work done at one of them.
+    if (route.page !== 'ship' || !route.job || (slow && route.job !== tracedJob.slug)) {
+      open({ page: 'ship', job: tracedJob.slug });
+    }
     state.xray = false;
     if (ship && !state.still) ship.sendRequest(slow);
-    else state.caption = slow ? words.ship.traceStill : words.ship.requestStill;
+    else state.caption = slow ? words.ship.traceStill(tracedJob.name) : words.ship.requestStill;
   }
 
   function showBoost(step: number) {
@@ -220,6 +225,19 @@ export function createSite(route: Route, base = '/') {
     deeds[deed]();
   }
 
+  /** Follows the device's wish for less motion, also when it changes during a flight or the game. */
+  function setStill(still: boolean) {
+    if (still === state.still) return;
+    state.still = still;
+    if (still) {
+      state.level = state.levelGoal;
+      if (state.route.page === 'fly') state.near = true;
+      // A request on its way through the ship is dropped, and so is what it was saying.
+      if (state.route.page === 'ship') state.caption = shipCaption(state.route, state.xray);
+    }
+    ship?.motionChanged();
+  }
+
   function compareTools(text: string, short?: boolean) {
     state.match = text.trim() ? matchTools(text, short) : null;
     open({ page: 'match' });
@@ -229,7 +247,10 @@ export function createSite(route: Route, base = '/') {
   function run(line: string) {
     const command = interpret(line);
     if (!command) return;
-    if ('go' in command) open(command.go);
+    // Here a line that names no page of its own is the list the page asks for.
+    const isList = 'go' in command && ['tool', 'unknown'].includes(command.go.page);
+    if (state.route.page === 'match' && isList) compareTools(line, true);
+    else if ('go' in command) open(command.go);
     else if ('do' in command) act(command.do);
     else compareTools(command.match, true);
   }
@@ -300,6 +321,7 @@ export function createSite(route: Route, base = '/') {
     slideTo,
     bringBack: () => open(beforePlain),
     compareTools,
+    setStill,
     pickPicture,
     nextPicture,
     finishFlight() {
@@ -319,10 +341,9 @@ export function createSite(route: Route, base = '/') {
   };
 }
 
-/** The job whose tools a request runs through, unless a job is already open. */
-const requestJob =
-  words.jobs.find((job) => job.work.some((work) => work.example?.scene === 'trace'))?.slug ??
-  latestJob.slug;
+/** The job where I traced slow requests. An ordinary one runs through it when no job is open. */
+export const tracedJob =
+  words.jobs.find((job) => job.work.some((work) => work.example?.scene === 'trace')) ?? latestJob;
 
 function shipCaption(route: Route, xray: boolean) {
   if (xray) return words.ship.xray;

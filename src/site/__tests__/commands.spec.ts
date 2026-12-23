@@ -9,6 +9,8 @@ describe('a typed line', () => {
     ['Automattic', { go: { page: 'job', job: 'automattic' } }],
     ['cd wp-engine', { go: { page: 'job', job: 'wp-engine' } }],
     ['PHP', { go: { page: 'tool', tool: 'PHP' } }],
+    // Used in a side project only, and written as people write it.
+    ['Node.js', { go: { page: 'tool', tool: 'Node' } }],
     ['boost', { do: 'boostOn' }],
     ['lcp', { go: { page: 'work', job: 'automattic', work: 'lcp-images' } }],
     ['performance', { go: { page: 'follow', subject: 'performance' } }],

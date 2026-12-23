@@ -119,6 +119,44 @@ test('has a real picture to share, a CV and an icon', async ({ page }) => {
   }
 });
 
+test('opens its links to other sites in a new tab, and the CV', async ({ page, context }) => {
+  await context.route(
+    (url) => url.hostname !== 'localhost',
+    (route) => route.fulfill({ body: 'Elsewhere' }),
+  );
+  for (const path of ['./plain/', './projects/', './automattic/lcp-images/']) {
+    await page.goto(path);
+    const outside = page.locator('main:visible a[target="_blank"]');
+    expect(await outside.count()).toBeGreaterThan(0);
+    for (const link of await outside.all()) {
+      const address = (await link.getAttribute('href'))!;
+      const [opened] = await Promise.all([context.waitForEvent('page'), link.press('Enter')]);
+      await expect(opened).toHaveURL(address);
+      await opened.close();
+    }
+  }
+  await page.goto('./plain/');
+  const cv = page.waitForRequest(/\/cv\/sarsfield-liam-cv\.pdf$/);
+  await page.getByRole('link', { name: 'CV' }).press('Enter');
+  expect((await page.request.get((await cv).url())).status()).toBe(200);
+});
+
+test.describe('without WebGL, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('offers only what works without the ship', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto('./help/');
+    const button = (name: RegExp) => page.getByRole('button', { name });
+    await expect(button(/^tools/)).toBeVisible();
+    for (const name of [/^type$/, /^out/, /^xray/, /^request/, /^trace/, /^apart/, /^fly/]) {
+      await expect(button(name)).toHaveCount(0);
+    }
+  });
+});
+
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
 

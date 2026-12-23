@@ -9,6 +9,7 @@ import {
   subjects,
   type Work,
 } from '../content';
+import { jobLayouts } from '../ship/glass/jobLayouts';
 import { scenes } from '../ship/scenes';
 import { toolsOf, workBy } from '../site/lookup';
 
@@ -19,6 +20,7 @@ const everyWork = jobs.flatMap((job) =>
   job.work.map((work): [string, Work] => [`${job.name}, ${work.name}`, work]),
 );
 
+const words: unknown = expect.any(String);
 const emptyWords = (value: unknown, path = ''): string[] => {
   if (typeof value === 'string') return value.trim() ? [] : [path];
   if (!value || typeof value !== 'object') return [];
@@ -28,10 +30,12 @@ const emptyWords = (value: unknown, path = ''): string[] => {
 describe.each(jobs.map((job) => [job.name, job] as const))('%s', (_, job) => {
   it('has every part of a job', () => {
     expect(emptyWords(job)).toEqual([]);
+    expect(job).toMatchObject({ name: words, role: words, tour: words });
     expect(job.slug).toMatch(SLUG);
     expect(job.tools.length).toBeGreaterThan(0);
     expect(job.work.length).toBeGreaterThan(0);
-    expect(job.to ?? Infinity).toBeGreaterThanOrEqual(job.from);
+    if (job !== jobs.at(-1)) expect(job.to).toBeGreaterThanOrEqual(job.from);
+    expect(Object.keys(jobLayouts)).toContain(job.layout);
   });
 
   it('lists each tool once', () => {
@@ -41,6 +45,7 @@ describe.each(jobs.map((job) => [job.name, job] as const))('%s', (_, job) => {
 
 describe.each(everyWork)('%s', (_, work) => {
   it('has an address, points and working links', () => {
+    expect(work).toMatchObject({ name: words, summary: words });
     expect(work.slug).toMatch(SLUG);
     expect(work.points.length).toBeGreaterThan(0);
     for (const link of work.links ?? []) expect(link.href).toMatch(/^(https:\/\/|\/)/);

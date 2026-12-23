@@ -5,7 +5,7 @@ import { interpret } from '../site/commands';
 import { pathOf } from '../site/routes';
 
 // The brief for this site: every word is in the HTML before scripts run, and every command has a
-// button. These read the HTML as it is served.
+// button. These read what `renderPages` makes, which `scripts/prerender.js` then writes into files.
 
 const pages = new Map<string, Document>();
 const heads: { title: string; description: string }[] = [];
@@ -20,7 +20,7 @@ beforeAll(async () => {
   }
 });
 
-describe('the served pages', () => {
+describe('the rendered pages', () => {
   it.each(jobs.flatMap((job) => job.work.map((work) => [job.name, work.name, job, work] as const)))(
     'hold the words of %s, %s',
     (_, __, job, work) => {
@@ -44,19 +44,30 @@ describe('the served pages', () => {
     expect(heads.filter((head) => head.description.length < 20)).toEqual([]);
   });
 
-  it('lead to each other, so no page has to be typed', () => {
+  it('lead to each other from the first one, so no page has to be typed', () => {
     const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-    const linked = [...pages.values()].flatMap((page) =>
-      [...page.querySelectorAll('a')].map((link) => link.getAttribute('href')),
-    );
-    const pressed = jobs
-      .flatMap((job) => job.work.flatMap((work) => work.example?.controls ?? []))
-      .map((control) => ('command' in control ? interpret(control.command) : undefined))
-      .map((command) => command && 'go' in command && base + pathOf(command.go));
-    const reached = new Set<unknown>([...linked, ...pressed]);
-    const unreached = [...pages.keys()].filter((path) => !reached.has(base + path));
-    // Any two jobs can be compared by typing. The button on the help page compares two of them.
-    expect(unreached.filter((path) => !path.startsWith('/compare/'))).toEqual([]);
+    const pressed = (typed: string) => {
+      const command = interpret(typed);
+      return command && 'go' in command ? [pathOf(command.go)] : [];
+    };
+    const buttons = new Map([
+      ['/help/', help.rows.flatMap(([word]) => pressed(word))],
+      ...jobs.flatMap((job) =>
+        job.work.map((work): [string, string[]] => [
+          pathOf({ page: 'work', job: job.slug, work: work.slug }),
+          (work.example?.controls ?? []).flatMap((item) =>
+            'command' in item ? pressed(item.command) : [],
+          ),
+        ]),
+      ),
+    ]);
+    const reached = new Set(['/']);
+    for (const path of reached) {
+      const links = [...(pages.get(path)?.querySelectorAll('a') ?? [])];
+      for (const link of links) reached.add(link.getAttribute('href')!.replace(base, ''));
+      for (const to of buttons.get(path) ?? []) reached.add(to);
+    }
+    expect([...pages.keys()].filter((path) => !reached.has(path))).toEqual([]);
   });
 
   it('have a button for every command', () => {
@@ -64,5 +75,22 @@ describe('the served pages', () => {
     expect(buttons.map((button) => button.firstChild?.textContent?.trim())).toEqual(
       help.rows.map(([word]) => word),
     );
+  });
+
+  it('link to every project, and to everywhere else it can be found', () => {
+    const projects = [
+      'https://github.com/LiamSarsfield/liamsarsfielddev',
+      'https://www.claimlink.net',
+      'https://auxion.net',
+      'https://github.com/LiamSarsfield/checkers-bot',
+      'https://discord.gg/RnAv9ZwPMY',
+      'https://github.com/LiamSarsfield/Web-Project',
+    ];
+    for (const path of ['/projects/', '/plain/']) {
+      const links = [...pages.get(path)!.querySelectorAll('main a[target="_blank"]')];
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(
+        expect.arrayContaining(projects),
+      );
+    }
   });
 });

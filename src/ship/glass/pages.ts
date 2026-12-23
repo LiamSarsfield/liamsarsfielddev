@@ -1,11 +1,15 @@
 import * as words from '../../content';
 import { sceneOf } from '../../site/example';
+import { needsOf } from '../../site/commands';
 import {
+  allTools,
   differences,
   fileHref,
   infoRows,
   jobBy,
   latestJob,
+  pairWith,
+  projectLinks,
   usedAt,
   workBy,
   years,
@@ -19,7 +23,7 @@ import { columnAt, drawChart, ROW, rowAt } from './chart';
 import { drawCourse, plot, spacing, type BallPainter } from './course';
 import { drawExampleWords } from './exampleWords';
 import { jobLayouts } from './jobLayouts';
-import { GlassPage, HEIGHT, MARGIN } from './page';
+import { GlassPage, HEIGHT, MARGIN, TEXT_WIDTH } from './page';
 import { toAddress, toPage, toRun, type Press } from './press';
 import { drawQuiz, pictureOnGlass, quizFrame } from './quizPage';
 
@@ -58,7 +62,7 @@ export function makePage(maker: PageMaker, route: Route): GlassPage {
       toolPage(page, maker, route);
       break;
     case 'compare':
-      comparePage(page, route);
+      comparePage(page, maker, route);
       break;
     case 'match':
       matchPage(page, maker);
@@ -74,7 +78,7 @@ export function makePage(maker: PageMaker, route: Route): GlassPage {
       break;
     case 'projects':
       page.heading(words.projects.title, words.projects.about);
-      linkRows(page, maker, words.sideProjects);
+      linkRows(page, maker, projectLinks);
       break;
     case 'links':
       page.heading(words.linksPage.title, words.linksPage.about);
@@ -171,7 +175,7 @@ function jobPage(page: GlassPage, { site, stacked }: PageMaker, route: On<'job'>
   const at = jobs.indexOf(job);
   const before = jobs[at - 1];
   const after = jobs[at + 1];
-  const layout = job.layout ?? 'ledger';
+  const { layout } = job;
 
   page.heading(job.name, job.role, years(job) + (job.note ? `. ${job.note}` : ''));
   page.waysOn([
@@ -256,7 +260,7 @@ function linkRows(page: GlassPage, { site }: PageMaker, list: words.Link[]) {
       link.about,
       toAddress(link.href, fileHref(link.href, site.base)),
     ]),
-    { y: 550, gap: 104, x: 600 },
+    { y: 550, gap: Math.min(104, 460 / (list.length - 1)), x: 600 },
   );
   page.rules = [446];
 }
@@ -296,6 +300,15 @@ function toolsPage(page: GlassPage, { site, stacked }: PageMaker) {
       press: toPage(site, { page: 'job', job: job.slug }),
     });
   });
+  let x = page.write(tools.more, 1000, 110, 36, { opacity: 0.75 }) + 30;
+  let y = 110;
+  for (const tool of allTools.filter((item) => !chartTools.includes(item))) {
+    if (x + page.measure(tool, 36) > TEXT_WIDTH) {
+      x = 1000;
+      y += 58;
+    }
+    x = page.write(tool, x, y, 36, { lit: true, press: toPage(site, { page: 'tool', tool }) }) + 38;
+  }
   const presses = chartTools.map((tool, index) => {
     const press = toPage(site, { page: 'tool', tool });
     page.write(tool, 4, rowAt(index), Math.min(36, ROW - 10), { press, shows: 'band' });
@@ -335,19 +348,28 @@ function toolPage(page: GlassPage, { site }: PageMaker, { tool }: On<'tool'>) {
   page.rules = [446];
 }
 
-function comparePage(page: GlassPage, route: On<'compare'>) {
-  const { compare } = words;
+function comparePage(page: GlassPage, { site }: PageMaker, route: On<'compare'>) {
+  const { compare, jobs } = words;
   const from = jobBy(route.from)!;
   const to = jobBy(route.to)!;
   page.heading(words.ui.span(from.name, to.name), compare.about);
-  let y = 560;
+  (['from', 'to'] as const).forEach((side, row) => {
+    page.write(compare[side], 4, 526 + row * 80, 42, { opacity: 0.75 });
+    let x = 160;
+    for (const job of jobs) {
+      const other: Route = { page: 'compare', ...pairWith(route, side, job.slug) };
+      const press = { ...toPage(site, other), key: `${side}:${job.slug}` };
+      x = page.tag(job.name, x, 526 + row * 80, press, () => job.slug === route[side]);
+    }
+  });
+  let y = 716;
   differences(from, to).forEach(({ name, tools }, index) => {
     const lit = index === 0;
     page.write(name, 4, y, 44, { lit, opacity: lit ? 1 : 0.75 });
     const list = tools.join(', ') || compare.none;
-    y = page.wrap(list, 420, y, 40, { width: 1540, line: 56, opacity: lit ? 1 : 0.75 }) + 60;
+    y = page.wrap(list, 420, y, 40, { width: 1540, line: 52, opacity: lit ? 1 : 0.75 }) + 36;
   });
-  page.rules = [446];
+  page.rules = [446, 648];
 }
 
 function matchPage(page: GlassPage, { site }: PageMaker) {
@@ -355,11 +377,10 @@ function matchPage(page: GlassPage, { site }: PageMaker) {
   const result = site.state.match;
   page.rules = [446];
   if (!result || !(result.yes.length + result.no.length)) {
-    page.heading(match.title, result ? match.noneFound : match.ask);
+    page.heading(match.title, result ? match.noneFound : match.private);
     page.rows([[`› ${match.example}`, match.exampleAbout, toRun(site, match.example)]], {
       ...{ y: 550, gap: 90, x: 760 },
     });
-    page.write(match.private, 4, 1020, 38, { opacity: 0.75 });
     return;
   }
   const { yes, no } = result;
@@ -440,9 +461,10 @@ function quizPage(page: GlassPage, { site, stacked, ball, sincePick }: PageMaker
 function helpPage(page: GlassPage, { site }: PageMaker) {
   const { help } = words;
   page.heading(help.title);
-  const gap = 740 / help.rows.length;
+  const rows = help.rows.filter(([word]) => !(site.state.still && needsOf(word).motion));
+  const gap = 740 / rows.length;
   page.rows(
-    help.rows.map(([word, about]) => [word, about, toRun(site, word)]),
+    rows.map(([word, about]) => [word, about, toRun(site, word)]),
     { y: 340, gap, size: Math.min(46, gap - 6) },
   );
   page.rules = [290];
@@ -452,8 +474,8 @@ function infoPage(page: GlassPage, { site }: PageMaker) {
   const { info } = words;
   const ways: Record<string, Press> = {
     tools: toPage(site, { page: 'tools' }),
-    offWork: toPage(site, { page: 'fly' }),
   };
+  if (!site.state.still) ways.offWork = toPage(site, { page: 'fly' });
   page.heading(info.title);
   page.rows(
     infoRows(site.state.speed).map(({ key, name, value }) => [name, value, ways[key]]),

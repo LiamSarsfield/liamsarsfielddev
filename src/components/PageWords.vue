@@ -52,10 +52,13 @@ const { state } = useSite();
 const route = computed(() => state.route);
 
 function light(event: FocusEvent) {
-  const target = (event.target as Element).closest<HTMLElement>('[data-key]');
+  const element = event.target as Element;
+  // The match page's form lies over the glass, but only for someone close to it.
+  if (element.closest('form')) state.near = true;
+  const target = element.closest<HTMLElement>('a, input, button:not([type="submit"])');
   state.focused = target && {
-    key: target.dataset.key!,
-    label: target.firstChild?.textContent?.trim() ?? '',
+    key: target.dataset.key ?? '',
+    label: target.ariaLabel ?? target.firstChild?.textContent?.trim() ?? '',
     onGlass: false,
   };
 }

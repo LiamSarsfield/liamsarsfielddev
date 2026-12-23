@@ -7,6 +7,7 @@ import {
   tools,
   ui,
   type Job,
+  type Link,
   type Work,
 } from '../content';
 
@@ -28,6 +29,12 @@ export const jobTools = [...new Set(jobs.flatMap(toolsOf))];
 /** Every tool with a page of its own. */
 export const allTools = [...new Set([...jobTools, ...sideProjects.flatMap((side) => side.tools)])];
 
+/** Each side project's links, one after the other. */
+export const projectLinks: Link[] = sideProjects.flatMap(({ links = [], ...project }) => [
+  project,
+  ...links,
+]);
+
 export const slugOf = (name: string) =>
   name
     .toLowerCase()
@@ -47,6 +54,16 @@ export const differences = (from: Job, to: Job) => [
   { name: compare.kept, tools: toolsOf(to).filter((tool) => usedAt(from, tool)) },
   { name: compare.dropped, tools: toolsOf(from).filter((tool) => !usedAt(to, tool)) },
 ];
+
+/** Two jobs to compare, once one of them is changed. Picking the other one swaps the two. */
+export const pairWith = (
+  { from, to }: { from: string; to: string },
+  side: 'from' | 'to',
+  job: string,
+) => {
+  if (side === 'from') return { from: job, to: job === to ? from : to };
+  return { from: job === from ? to : from, to: job };
+};
 
 export const infoRows = (speed: string) =>
   Object.entries(info.rows).map(([key, [name = '', value = '']]) => ({

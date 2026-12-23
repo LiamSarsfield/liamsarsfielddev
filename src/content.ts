@@ -73,8 +73,8 @@ export interface Job {
   /** Tools I also used there. */
   otherTools: string[];
   work: Work[];
-  /** How the job's page is arranged. Leave it out for a ready-made one. */
-  layout?: JobLayoutName;
+  /** How the job's page is arranged. `ledger` is ready-made, and fits any job. */
+  layout: JobLayoutName;
   /** What "play my career" says at this stop. */
   tour: string;
   /** Other words that open this job when typed. */
@@ -502,9 +502,17 @@ export interface SideProject {
   about: string;
   tools: string[];
   href: string;
+  /** Anywhere else it can be found. */
+  links?: Link[];
 }
 
 export const sideProjects: SideProject[] = [
+  {
+    name: 'liamsarsfield.dev',
+    about: 'This website, and the code behind it',
+    tools: ['HTML', 'JavaScript', 'Vue', 'CSS'],
+    href: 'https://github.com/LiamSarsfield/liamsarsfielddev',
+  },
   {
     name: 'claimlink.net',
     about: 'A brochure site for a Mackessy claim product',
@@ -522,6 +530,13 @@ export const sideProjects: SideProject[] = [
     about: 'Lets people play checkers with each other on Discord',
     tools: ['JavaScript', 'Node'],
     href: 'https://github.com/LiamSarsfield/checkers-bot',
+    links: [
+      {
+        name: 'Discord invitation',
+        href: 'https://discord.gg/RnAv9ZwPMY',
+        about: 'where the Checkers bot plays',
+      },
+    ],
   },
   {
     name: 'Group project',
@@ -680,6 +695,8 @@ export const tools = {
   sideOnly: 'Used in a side project',
   side: 'Side projects:',
   all: 'all tools',
+  /** The ones without a row in the chart. */
+  more: 'Also:',
   heading: 'Tools',
   noneInLayer: 'none listed for this job',
   /** On a page laid out as a field of tools. */
@@ -738,6 +755,8 @@ export const unknown = {
 
 export const compare = {
   about: 'What changed in the tools I list',
+  from: 'From',
+  to: 'To',
   added: '+ new',
   kept: '= kept',
   dropped: '- not listed',
@@ -818,11 +837,13 @@ export const ship = {
   ] as [number, string][],
   requestDone: (job: string) => `An example request, through the tools I used at ${job}.`,
   requestStill: 'A request goes from the screen to the data, and back up.',
-  traceStart: 'Before: one request sets off.',
-  traceSlow: 'Before: one slow service holds it up.',
-  traceAfter: 'After: that part is rebuilt.',
-  traceDone: 'Finding and rebuilding slow parts made some requests up to 70% faster.',
-  traceStill: 'One slow service held up each request. I found it with tracing, and it was rebuilt.',
+  traceStart: 'An example. Before: one request sets off.',
+  traceSlow: 'An example. Before: one slow service holds it up.',
+  traceAfter: 'An example. After: that part is rebuilt.',
+  traceDone: (job: string) =>
+    `That was an example. At ${job}, finding and rebuilding slow parts made some requests up to 70% faster.`,
+  traceStill: (job: string) =>
+    `An example: one slow service holds up a request. At ${job}, finding and rebuilding slow parts made some requests up to 70% faster.`,
   /** Painted on the hull. */
   hull: {
     name: 'LIAMSARSFIELD.DEV',

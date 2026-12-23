@@ -13,6 +13,9 @@
     />
     <LayerNotes v-if="state.route.page === 'ship'" ref="notes" :slug="state.route.job" />
     <p class="caption" :class="{ on: caption }" role="status">{{ caption }}</p>
+    <p v-if="state.focused?.label && !state.focused.onGlass" class="focused" aria-hidden="true">
+      {{ state.focused.label }}
+    </p>
     <input
       v-show="state.xray && state.route.page === 'ship'"
       v-model.number="xrayLine"
@@ -68,10 +71,7 @@ const notes = useTemplateRef('notes');
 const xrayLine = ref(33);
 const rocks = WAVES.length;
 
-const caption = computed(() => {
-  if (state.opening) return ui.skip;
-  return state.caption || (state.focused && !state.focused.onGlass ? state.focused.label : '');
-});
+const caption = computed(() => (state.opening ? ui.skip : state.caption));
 
 const message = computed(() => {
   const { phase, dodged } = state.flight;
