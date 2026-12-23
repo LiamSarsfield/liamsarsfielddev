@@ -92,10 +92,13 @@ test('loads no more than 350 KB on a first visit', async ({ page }) => {
       response.body().then((body) => body.length),
     );
   });
+  const ship = page.waitForResponse(/\/start-.*\.js$/);
   await page.goto('./');
+  // The ship is part of a first visit, also in a browser that waits to be asked for it.
+  const anyway = page.getByRole('button', { name: 'Show it anyway' });
+  if (await anyway.isVisible()) await anyway.click();
+  await ship;
   await page.waitForLoadState('networkidle');
-  // Drawing the ship is part of a first visit, whether or not this browser is quick enough for it.
-  expect([...sizes.keys()].some((url) => /\/start-.*\.js$/.test(url))).toBe(true);
   const total = (await Promise.all(sizes.values())).reduce((sum, size) => sum + size, 0);
   expect(total).toBeLessThanOrEqual(FIRST_VISIT_LIMIT);
 });

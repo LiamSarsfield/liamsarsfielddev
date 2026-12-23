@@ -22,8 +22,6 @@
           page.add('can-have-ship');
           if (!/\/plain\/?$/.test(location.pathname)) page.add('ship');
         }
-        // A browser keeps only a few of these, and the ship needs one.
-        gl.getExtension('WEBGL_lose_context').loseContext();
       })(document.documentElement.classList);
     </script>
     <script
