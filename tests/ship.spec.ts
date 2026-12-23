@@ -20,7 +20,17 @@ async function openShip(page: Page, path: string) {
   await expect(drawing.or(anyway)).toBeVisible();
   if (await anyway.isVisible()) await anyway.click();
   await expect(drawing).toBeVisible({ timeout: 40_000 });
+  await firstPicture(page);
 }
+
+/**
+ * The first picture takes seconds to draw without a graphics chip, and nothing on the page changes
+ * before it is done. The frame after it comes only then.
+ */
+const firstPicture = (page: Page) =>
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+  });
 
 /** Looks once, because the opening ends by itself and waiting would hide it. */
 const isOpening = async (page: Page) => (await page.locator('.site.opening').count()) > 0;
