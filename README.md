@@ -1,34 +1,47 @@
-# liamsarsfield.dev - My Personal Website
+# liamsarsfield.dev
 
 https://liamsarsfield.dev
 
-- Personal website which was originally written in Vue 2 and then migrated to Vue 3.
+My website, as a laptop-shaped ship in space. Each job is a planet, and each piece of work has a
+small working example. Without WebGL, or on the plain page, it is the same words on paper.
 
-- [Uses Vue's Quasar Framework](https://quasar.dev/).
+It is built with [Vue 3](https://vuejs.org), TypeScript and [Vite](https://vite.dev). The ship is
+drawn by shaders with no 3D library and no 3D model.
+
+## Change the words
+
+Every word is in [`src/content.ts`](src/content.ts). To add a job or a piece of work, add it there.
+[AGENTS.md](AGENTS.md) has the steps, so you can also ask a coding agent to do it. `yarn test` fails
+if a job is incomplete.
 
 ## Development
 
+It needs Node 20.19 or later and Yarn 1.
+
 ```bash
 yarn install
-yarn dev     # starts quasar dev server
-yarn build   # produces dist/spa for deployment
+yarn dev            # a server that reloads as you edit
+yarn typecheck
+yarn lint
+yarn test           # unit tests, in about two seconds
+yarn build          # writes every page to dist/spa
+yarn preview        # serves dist/spa
+yarn test:browser   # tries dist/spa in Chrome, Firefox and WebKit
 ```
 
-The project targets Node 20+ (see `package.json -> engines`).
+The browser tests need their browsers once: `yarn playwright install chromium firefox webkit`.
 
-## GitHub Pages Deployment
+## How it is published
 
-- Quasar is configured to build in **hash mode** with a default `publicPath` of `/liamsarsfielddev/`, which matches the GitHub Pages project URL.
-- If you host the bundle somewhere else, override the base path via `PUBLIC_PATH=/your/base/ yarn build`.
-- Static assets referenced in `src/layouts/MainLayout.vue` derive from `import.meta.env.BASE_URL`, ensuring they respect whatever base path is in use.
+`.github/workflows/deploy.yml` runs on each push to `main`. It builds the site with Node 20 and
+publishes `dist/spa` to GitHub Pages. `.github/workflows/check.yml` runs the tests on each pull
+request.
 
-### Workflow
+The site is built for the folder `/liamsarsfielddev/` unless `PUBLIC_PATH` says otherwise. The
+site's own domain needs `PUBLIC_PATH=/`, which the deploy workflow reads from a variable of the
+`github-pages` environment.
 
-The workflow in `.github/workflows/deploy.yml`:
+## Licences
 
-1. Runs on pushes to `dev-new-quasar` (and is also `workflow_dispatch`-able).
-2. Installs dependencies with Yarn (Node 20).
-3. Executes `yarn build` to generate `dist/spa`.
-4. Uploads the SPA artifact and deploys it via `actions/deploy-pages@v4`.
-
-Ensure the repository’s **Pages** settings are configured to use “GitHub Actions” as the source, and that Actions has permission to write to Pages (already granted via workflow permissions).
+The fonts are Azeret Mono, B612 Mono and Big Shoulders Display, cut down to the letters the site
+uses. All three have the SIL Open Font License, in [`public/licences`](public/licences).
