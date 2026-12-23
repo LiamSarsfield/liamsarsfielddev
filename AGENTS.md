@@ -57,7 +57,7 @@ drawing needs three things: a name and place in `scenes.ts`, a branch with its `
   `needs-motion`.
 - On a wide window the words lie hidden behind the ship. A control there needs a `data-key` with a
   twin on the glass, which gets a ring while the control has the focus. Without a twin its name is
-  shown over the ship. `src/site/focus.ts` reads the control anew for each frame.
+  shown over the ship. `src/ship/focus.ts` reads the control anew for each frame.
 - Text keeps a contrast of at least 4.5 to 1.
 - In a shader, keep `dFdx`, `dFdy` and `fwidth` outside branches. A shader has to compile in a
   fraction of a second, so give a new drawing its own `id` and it is compiled only when needed.

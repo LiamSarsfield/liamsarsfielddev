@@ -1,11 +1,11 @@
 import { info, jobs, ship as shipWords } from '../content';
-import { focusedControl } from '../site/focus';
 import { jobBy, usedAt } from '../site/lookup';
 import type { Route } from '../site/routes';
 import { tracedJob, type Ship, type Site } from '../site/site';
 import * as camera from './camera';
 import { advance, COURSE, FAR, newFlight, paddedRocks, rocksAhead, steerTo } from './flight';
 import type { Flight } from './flight';
+import { focusedControl } from './focus';
 import { placeOf } from './glass/exampleWords';
 import { Glass, REVEAL } from './glass/glass';
 import { HEIGHT, WIDTH, type Hit } from './glass/page';

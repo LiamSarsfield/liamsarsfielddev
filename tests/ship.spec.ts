@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { jobs, otherTools } from '../src/content';
 import { poseOf, project, screenOf, SCREEN_HALF, viewOf } from '../src/ship/camera';
+import { plot } from '../src/ship/glass/course';
 import { MARGIN } from '../src/ship/glass/page';
 import type { Vec3 } from '../src/ship/maths';
+import { allTools, latestJob } from '../src/site/lookup';
 import { destinations } from './destinations';
+import { goTo } from './goTo';
 
 // The brief for this site: mouse, touch and keyboard all work the ship, the opening plays on a first
 // visit only and can be skipped, less motion means no flights and no game, and the plain page is
@@ -45,9 +49,12 @@ async function sawFlight(page: Page, go: () => Promise<unknown>) {
   return (await marker.getAttribute('data-flew')) === 'yes';
 }
 
-/** Where a place on the glass, in its own units, is on the canvas. The ship has to keep still. */
-async function onCanvas(page: Page, x: number, y: number) {
-  const box = (await page.locator('canvas').boundingBox())!;
+/** Where a place on the glass, in its own units, is in the window. The ship's slow drift is left out. */
+function inWindow(
+  box: { x: number; y: number; width: number; height: number },
+  x: number,
+  y: number,
+) {
   const aspect = box.width / box.height;
   const { at, up } = screenOf(1, 0);
   const across = ((x / 2200) * 2 - 1) * SCREEN_HALF[0];
@@ -64,18 +71,21 @@ async function onCanvas(page: Page, x: number, y: number) {
     pointer = [right, -top];
   }
   const [left, down] = pointer.map((share) => (share + 1) / 2) as [number, number];
-  return { x: left * box.width, y: down * box.height };
+  return [box.x + left * box.width, box.y + down * box.height] as const;
 }
 
-/** Clicks the first of these places on the glass that can be pressed. Needs less motion. */
+/** Clicks the first of these places on the glass that can be pressed, once the ship is near. */
 async function clickGlass(page: Page, places: [x: number, y: number][]) {
-  const canvas = page.locator('canvas');
+  const box = (await page.locator('canvas').boundingBox())!;
+  // Few questions to the page, and no `hover`: each waits for a frame, and those are slow to draw on
+  // a computer without a graphics chip.
   await expect(async () => {
     for (const [x, y] of places) {
-      const position = await onCanvas(page, x, y);
-      await canvas.hover({ position });
-      if ((await canvas.evaluate((element) => element.style.cursor)) !== 'pointer') continue;
-      return canvas.click({ position });
+      const at = inWindow(box, x, y);
+      await page.mouse.move(...at);
+      const cursor = await page.evaluate(() => document.querySelector('canvas')!.style.cursor);
+      if (cursor !== 'pointer') continue;
+      return page.mouse.click(...at);
     }
     throw new Error('Nothing here can be pressed.');
   }).toPass({ timeout: 30_000 });
@@ -105,18 +115,9 @@ test('goes where a visitor types', async ({ page }) => {
 test('opens a planet on the glass with a click', async ({ page }) => {
   await visited(page);
   await openShip(page, './');
-  const { width, height } = (await page.locator('canvas').boundingBox())!;
-  const pointer = async () => page.locator('canvas').evaluate((canvas) => canvas.style.cursor);
-  // The ship moves in to the screen first, then the planet is under the mouse.
-  await expect
-    .poll(async () => {
-      await page.mouse.move(width * 0.646, height * 0.48);
-      await page.mouse.move(width * 0.648, height * 0.482);
-      return pointer();
-    })
-    .toBe('pointer');
-  await page.mouse.click(width * 0.648, height * 0.482);
-  await expect(page).toHaveURL(/\/automattic\/$/);
+  const { x, y } = plot(jobs.length - 1);
+  await clickGlass(page, [[x, y]]);
+  await expect(page).toHaveURL(new RegExp(`/${latestJob.slug}/$`));
 });
 
 test('starts the game when the visitor steers', async ({ page }) => {
@@ -130,7 +131,8 @@ test('starts the game when the visitor steers', async ({ page }) => {
 test('takes a job advert, and shows what has focus', async ({ page }) => {
   await visited(page);
   await openShip(page, './match/');
-  await page.getByLabel('Paste a job advert here').fill('We use React, Go and Kafka.');
+  const missing = otherTools.find((tool) => !allTools.includes(tool));
+  await page.getByLabel('Paste a job advert here').fill(`We use React, Go and ${missing}.`);
   await page.getByRole('button', { name: 'Check it' }).click();
   await expect(page.locator('#words')).toContainText('2 of 3 tools on your list');
   await expect(page).toHaveURL(/\/match\/$/);
@@ -260,6 +262,7 @@ test.describe('with less motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
   test('opens every link on the glass', async ({ page, context }) => {
+    test.setTimeout(180_000);
     await context.route(
       (url) => url.hostname !== 'localhost',
       (route) => route.fulfill({ body: 'Elsewhere' }),
@@ -274,23 +277,26 @@ test.describe('with less motion', () => {
     for (const [row, address] of destinations['projects/'].entries()) {
       await opens(inList(535 + row * 92), address);
     }
-    await openShip(page, './links/');
+    await goTo(page, 'links/');
     for (const [row, address] of destinations['links/'].entries()) {
       await opens(inList(535 + row * 104), address);
     }
-    const cv = page.waitForRequest(/\/cv\/sarsfield-liam-cv\.pdf$/);
-    await clickGlass(page, inList(743));
-    await cv;
 
     // A piece of work has its link after its other buttons, so it is the first from the right.
-    const fromTheRight = Array.from({ length: 48 }, (_, at): [number, number] => [
-      2060 - at * 40,
+    const fromTheRight = Array.from({ length: 14 }, (_, at): [number, number] => [
+      2060 - at * 140,
       985,
     ]);
     for (const path of ['automattic/jetpack-boost/', 'automattic/lcp-images/'] as const) {
-      await openShip(page, path);
+      await goTo(page, path);
       await opens(fromTheRight, destinations[path][0]!);
     }
+
+    // Last, because the CV opens in place of the site.
+    await goTo(page, 'links/');
+    const cv = page.waitForRequest(/\/cv\/sarsfield-liam-cv\.pdf$/);
+    await clickGlass(page, inList(743));
+    await cv;
   });
 
   test('has no opening, no flights and no game', async ({ page }) => {
@@ -299,11 +305,12 @@ test.describe('with less motion', () => {
     await expect(page.getByRole('link', { name: 'fly it yourself' })).toBeHidden();
     // The same way there and back, first without motion and then with it.
     await openShip(page, './mackessy/');
-    const goTo = (stop: string) => () => page.locator('.timeline').getByText(stop).press('Enter');
-    expect(await sawFlight(page, goTo('CourseCo'))).toBe(false);
+    const pressStop = (stop: string) => () =>
+      page.locator('.timeline').getByText(stop).press('Enter');
+    expect(await sawFlight(page, pressStop('CourseCo'))).toBe(false);
     await expect(page).toHaveURL(/\/courseco\/$/);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    expect(await sawFlight(page, goTo('Mackessy'))).toBe(true);
+    expect(await sawFlight(page, pressStop('Mackessy'))).toBe(true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openShip(page, './fly/');
     await expect(page.getByText('This game is off')).toBeAttached();

@@ -1,28 +1,31 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ship as shipWords } from '../../content';
+import { otherTools, ship as shipWords } from '../../content';
+import { allTools } from '../lookup';
 import { createSite } from '../site';
 
 // The brief for this site: “Do we match?” takes a list of tools, and a result from my CV is only told
 // of the job it came from.
+
+const missing = otherTools.find((tool) => !allTools.includes(tool))!;
 
 beforeEach(() => history.replaceState(null, '', '/'));
 
 describe('the match page', () => {
   it('compares a bare list of tools, and keeps it out of the address', () => {
     const site = createSite({ page: 'match' });
-    site.run('react go kafka');
+    site.run(`react go ${missing}`);
     expect(site.state.match).toEqual({
       yes: expect.arrayContaining(['React', 'Go']),
-      no: ['Kafka'],
+      no: [missing],
     });
     expect(location.pathname + location.search).toBe('/match/');
   });
 
   it('takes a short advert at the prompt, and counts its tools only', () => {
     const site = createSite({ page: 'match' });
-    site.run('We use React, Go and Kafka.');
+    site.run(`We use React, Go and ${missing}.`);
     expect(site.state.match?.yes).toHaveLength(2);
-    expect(site.state.match?.no).toEqual(['Kafka']);
+    expect(site.state.match?.no).toEqual([missing]);
     expect(location.pathname + location.search).toBe('/match/');
   });
 

@@ -27,16 +27,23 @@ const JOINS = new Set(['and', 'or', 'on', 'plus', 'with']);
 const namesOf = (tool: string) => [tool, ...(toolAliases[tool] ?? [])];
 const escaped = (text: string) => text.replace(/[.+*?^$()|[\]{}\\]/g, '\\$&');
 
-/** Finds any of the names as a whole word. The longest goes first, so “Vue.js” leaves no “.js”. */
-const anyOf = (names: string[], flags: string) =>
+/** Each name in small letters, with its tool. One that I have used since stays mine. */
+const toolBy = new Map(
+  [...otherTools, ...allTools].flatMap((tool) =>
+    namesOf(tool).map((name): [string, string] => [name.toLowerCase(), tool]),
+  ),
+);
+
+/** Finds each name as a whole word. The longest goes first, so “React Native” is not React. */
+const anyName = (flags: string) =>
   new RegExp(
-    `(^|[^A-Za-z0-9+#.])(${names
+    `(^|[^A-Za-z0-9+#.])(${[...otherTools, ...allTools]
+      .flatMap(namesOf)
       .sort((a, b) => b.length - a.length)
       .map(escaped)
       .join('|')})(?![A-Za-z0-9+#]|\\.[a-z])`,
     flags,
   );
-const everyName = anyOf([...allTools, ...otherTools].flatMap(namesOf), 'gi');
 
 /**
  * Finds the tools named in a text. In an advert the case has to match, so "go" the verb is not Go
@@ -44,12 +51,15 @@ const everyName = anyOf([...allTools, ...otherTools].flatMap(namesOf), 'gi');
  */
 export function matchTools(text: string): MatchResult {
   const isList = text.length <= LONGEST_LIST && !PROSE.test(text);
-  const isNamed = (tool: string) => anyOf(namesOf(tool), isList ? 'i' : '').test(text);
-  const yes = allTools.filter(isNamed);
-  const no = otherTools.filter(isNamed);
+  const named = new Set<string>();
+  const rest = text.replace(anyName(isList ? 'gi' : 'g'), (_, before: string, name: string) => {
+    named.add(toolBy.get(name.toLowerCase())!);
+    return `${before} `;
+  });
+  const yes = allTools.filter((tool) => named.has(tool));
+  const no = [...named].filter((tool) => !yes.includes(tool));
   if (isList) {
-    const others = text
-      .replace(everyName, ' ')
+    const others = rest
       .split(/[\s,;]+/)
       .map((word) => word.replace(/^[^\p{L}\p{N}.]+|[^\p{L}\p{N}+#]+$/gu, ''));
     no.push(...others.filter((word) => word && !JOINS.has(word.toLowerCase())));

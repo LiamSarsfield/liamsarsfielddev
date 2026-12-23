@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, nextTick, type App } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import PageWords from '../../components/PageWords.vue';
+import { flight } from '../../content';
+import { latestJob } from '../../site/lookup';
 import type { Route } from '../../site/routes';
 import { createSite, siteKey } from '../../site/site';
 import type { Renderer } from '../gl/renderer';
@@ -10,6 +12,7 @@ import { ShipEngine, type Deck } from '../ship';
 // The brief for this site: the keyboard works everywhere. The words lie behind the ship, so the
 // ship has to show which of them has the focus, on the glass or by name.
 
+const gameLink = flight.open(latestJob.name);
 let app: App | undefined;
 /** Every rectangle outlined on the glass since the last look. Only the ring of focus is one. */
 let rings: number[][] = [];
@@ -89,8 +92,8 @@ describe('a control in the words that has the focus', () => {
   it.each([
     ['Kohana', { page: 'job', job: 'courseco' }, true],
     ['Kohana', { page: 'job', job: 'courseco' }, false],
-    ['Open Automattic', { page: 'fly' }, true],
-    ['Open Automattic', { page: 'fly' }, false],
+    [gameLink, { page: 'fly' }, true],
+    [gameLink, { page: 'fly' }, false],
     ['Jetpack Boost', { page: 'job', job: 'automattic' }, true],
   ] as [string, Route, boolean][])(
     'is shown: %s on %j, opened directly: %s',
