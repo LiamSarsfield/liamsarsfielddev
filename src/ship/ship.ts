@@ -144,12 +144,12 @@ export class ShipEngine implements Ship {
       if (state.still) this.drain = 1;
     } else if (state.still) this.drain = 0;
 
-    this.stepAt = route.page === 'work' && route.work === AUCTION ? LONG_AGO : this.now + 1;
     this.loadAt = this.now + 1;
     this.hovered = null;
     this.glass.show(this.newPage(), this.now);
     const { scene } = this.glass.page;
     if (scene) this.renderer.prepareExample(scene.id);
+    this.stepAt = scene?.waits ? LONG_AGO : this.now + 1;
     // Turning a subject on or off changes the same page, so its letters stay where they are.
     const sameMap = [before.page, route.page].every((page) => page === 'home' || page === 'follow');
     if (sameMap && before !== route) this.glass.shownAt = LONG_AGO;
@@ -312,10 +312,6 @@ export class ShipEngine implements Ship {
         ball: (stop, radius) => renderer.planets.ball(worlds[stop]!, radius),
         stacked: deck.isStacked(),
         sincePick: () => (site.state.still ? 99 : this.now - this.loadAt),
-        rebuild: () => {
-          this.glass.swap(this.newPage());
-          this.needsPaint = true;
-        },
       },
       site.state.route,
     );
@@ -649,5 +645,3 @@ export class ShipEngine implements Ship {
 
 /** The number the examples' shader knows the web page example by. */
 const PAGES = 1;
-/** Its examples start only when they are pressed. */
-const AUCTION = 'live-auctions';

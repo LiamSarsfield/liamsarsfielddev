@@ -30,7 +30,6 @@ export interface PageMaker {
   /** The words are under the ship, as on a phone. */
   stacked: boolean;
   sincePick: () => number;
-  rebuild: () => void;
 }
 
 type On<Name extends Route['page']> = Extract<Route, { page: Name }>;
@@ -166,7 +165,7 @@ function homePage(page: GlassPage, { site, ball }: PageMaker, route: On<'home' |
   page.drawings.push(drawCourse({ ball, subject, presses }));
 }
 
-function jobPage(page: GlassPage, { site, stacked, rebuild }: PageMaker, route: On<'job'>) {
+function jobPage(page: GlassPage, { site, stacked }: PageMaker, route: On<'job'>) {
   const { jobs, next, ui } = words;
   const job = jobBy(route.job)!;
   const at = jobs.indexOf(job);
@@ -182,7 +181,7 @@ function jobPage(page: GlassPage, { site, stacked, rebuild }: PageMaker, route: 
       : [`${next.title} ›`, toPage(site, { page: 'next' })],
   ]);
   page.rules = [446];
-  const firstSheetEnds = jobLayouts[layout]({ page, job, site, rebuild });
+  const firstSheetEnds = jobLayouts[layout]({ page, job, site });
   if (layout !== 'field') {
     page.write(ui.toolsUsed, 4, 1018, 34, { lit: true });
     let x = 200;
@@ -387,6 +386,7 @@ function matchPage(page: GlassPage, { site }: PageMaker) {
 
 function quizPage(page: GlassPage, { site, stacked, ball, sincePick }: PageMaker) {
   const { quiz } = words;
+  const [job, work] = quiz.leadsTo;
   const state = site.state.quiz;
   const pictures = quizPages[state.page];
   if (!pictures) {
@@ -396,11 +396,7 @@ function quizPage(page: GlassPage, { site, stacked, ball, sincePick }: PageMaker
     page.rows(
       [
         [`› ${quiz.again}`, '', again],
-        [
-          `› ${quiz.work}`,
-          '',
-          toPage(site, { page: 'work', job: 'automattic', work: 'lcp-images' }),
-        ],
+        [`› ${quiz.work}`, '', toPage(site, { page: 'work', job, work })],
       ],
       { y: 700, gap: 90 },
     );

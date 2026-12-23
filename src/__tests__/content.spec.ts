@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { chartTools, jobs, layers, sideProjects, subjects, type Work } from '../content';
+import {
+  chartTools,
+  home,
+  jobs,
+  layers,
+  quiz,
+  sideProjects,
+  subjects,
+  type Work,
+} from '../content';
 import { scenes } from '../ship/scenes';
 import { toolsOf, workBy } from '../site/lookup';
 
@@ -62,11 +71,10 @@ describe('the jobs together', () => {
     }
   });
 
-  it('are what the subjects, the tools chart and the layers name', () => {
+  it('are what the first page, the quiz, the subjects, the chart and the layers name', () => {
     const used = new Set([...jobs.flatMap(toolsOf), ...sideProjects.flatMap((side) => side.tools)]);
-    for (const { work } of subjects) {
-      for (const [job, slug] of work) expect(workBy(job, slug)?.slug).toBe(slug);
-    }
+    const named = [home.leadWork, quiz.leadsTo, ...subjects.flatMap(({ work }) => work)];
+    for (const [job, slug] of named) expect(workBy(job, slug)?.slug).toBe(slug);
     for (const tool of [...chartTools, ...layers.flatMap((layer) => layer.tools)]) {
       expect(used).toContain(tool);
     }

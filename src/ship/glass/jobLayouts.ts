@@ -9,8 +9,6 @@ interface JobPage {
   page: GlassPage;
   job: Job;
   site: Site;
-  /** Builds the page again, after a button on it changed what it shows. */
-  rebuild: () => void;
 }
 
 /** Writes the middle of a job's page, and returns the height where its first sheet ends. */
@@ -42,15 +40,12 @@ const outline: JobLayout = (at) => {
 
 /** Every result, and then who did what. */
 const ledger: JobLayout = (at) => {
-  const { page, job, site, rebuild } = at;
+  const { page, job, site } = at;
   const { state } = site;
   if (job.work.some((work) => work.myPart)) {
     const press = {
       key: 'my-part',
-      run: () => {
-        state.showMyPart = !state.showMyPart;
-        rebuild();
-      },
+      run: () => void (state.showMyPart = !state.showMyPart),
     };
     page.tag(state.showMyPart ? ui.showTheWork : ui.showMyPart, 1560, 390, press);
   }

@@ -668,7 +668,6 @@ export const home = {
   /** The middle part links to the work it names. */
   lead: ['I lead ', 'Jetpack Boost', ', a WordPress speed plugin used on 100,000+ sites.'],
   leadWork: ['automattic', 'jetpack-boost'] as [string, string],
-  leadAction: 'How it makes images load sooner',
   follow: 'Follow one subject',
   prompt: 'type a job, a skill or help',
 };
@@ -781,6 +780,8 @@ export const quiz = {
   about: 'Jetpack Boost finds this image on each page, then optimises it.',
   again: 'Play again',
   work: 'How I built it',
+  /** The work that `work` leads to. */
+  leadsTo: ['automattic', 'lcp-images'] as [string, string],
   fold: 'Below the screen, until you scroll',
   picture: (picture: number) => `Picture ${picture}`,
 };
@@ -872,8 +873,6 @@ export const ui = {
   allOf: 'all of',
   showMyPart: 'Show my part',
   showTheWork: 'Show the work',
-  previous: 'Before this',
-  following: 'After this',
   now: 'now',
   span: (from: string | number, to: string | number) => `${from} to ${to}`,
   toolsUsed: 'Tools',

@@ -166,7 +166,7 @@ export class Renderer {
     program.set('uLevel', example.level);
     program.set('uSince', example.since);
     program.set('uTime', now);
-    const sway = Number.isFinite(example.since) ? 0.12 * Math.sin(now * 0.4) : 0;
+    const sway = 0.12 * Math.sin(now * 0.4);
     program.set('uEye', 0.1 + example.pointer[0] * 0.4 + sway, 0.1 - example.pointer[1] * 0.3, 2.5);
     program.set('uAccent', ...accent);
     program.set('uSun', sun[0], 0.55, 0.45);

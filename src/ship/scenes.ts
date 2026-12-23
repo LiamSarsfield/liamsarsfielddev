@@ -48,6 +48,8 @@ export interface Scene {
   caption?: { at: Point; width?: number; lineStep?: number };
   labels?: Record<string, SceneLabel>;
   firstStep?: number;
+  /** Nothing in it moves until a button is pressed. */
+  waits?: boolean;
   slider?: { axis: 'x' | 'y'; from: number; to: number; start: number };
 }
 
@@ -163,6 +165,7 @@ export const scenes: Record<SceneName, Scene> = {
       you: { at: [390, 420], size: 44 },
       other: { at: [1225, 300], size: 44 },
     },
+    waits: true,
   },
   crash: {
     id: 10,

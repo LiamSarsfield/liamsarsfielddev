@@ -1,9 +1,10 @@
 // Writes every page as its own HTML file, so its words are there before any script runs.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderNotFound, renderPages, shareAlt, url } from '../dist/server/entry-server.js';
 
-const out = new URL('../dist/spa/', import.meta.url).pathname;
+const out = fileURLToPath(new URL('../dist/spa/', import.meta.url));
 const template = await readFile(join(out, 'index.html'), 'utf8');
 const manifest = JSON.parse(await readFile(join(out, '.vite/manifest.json'), 'utf8'));
 const base = template.match(/href="(.*)favicon\.svg"/)[1];

@@ -26,9 +26,7 @@
   </template>
   <p>{{ quiz.about }}</p>
   <div class="tags">
-    <SiteLink :to="{ page: 'work', job: 'automattic', work: 'lcp-images' }">{{
-      quiz.work
-    }}</SiteLink>
+    <SiteLink :to="{ page: 'work', job, work }">{{ quiz.work }}</SiteLink>
   </div>
   <ul class="without-ship points">
     <li v-for="lesson in quiz.lessons" :key="lesson">{{ lesson }}</li>
@@ -43,5 +41,6 @@ import { useSite } from '../../site/site';
 import SiteLink from '../SiteLink.vue';
 
 const { state, open, pickPicture, nextPicture } = useSite();
+const [job, work] = quiz.leadsTo;
 const pictures = computed(() => quizPages[state.quiz.page]);
 </script>
