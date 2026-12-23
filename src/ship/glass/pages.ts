@@ -372,19 +372,25 @@ function comparePage(page: GlassPage, { site }: PageMaker, route: On<'compare'>)
   page.rules = [446, 648];
 }
 
+/** Narrower than other headings, because the form lies over the glass on their right. */
+function matchHeading(page: GlassPage, title: string, about: string) {
+  page.heading(title);
+  page.wrap(about, 4, 328, 46, { width: 900, line: 58 });
+}
+
 function matchPage(page: GlassPage, { site }: PageMaker) {
   const { jobs, match } = words;
   const result = site.state.match;
   page.rules = [446];
   if (!result || !(result.yes.length + result.no.length)) {
-    page.heading(match.title, result ? match.noneFound : match.private);
+    matchHeading(page, match.title, result ? match.noneFound : match.private);
     page.rows([[`› ${match.example}`, match.exampleAbout, toRun(site, match.example)]], {
       ...{ y: 550, gap: 90, x: 760 },
     });
     return;
   }
   const { yes, no } = result;
-  page.heading(match.score(yes.length, yes.length + no.length), match.about);
+  matchHeading(page, match.score(yes.length, yes.length + no.length), match.about);
   const shown = yes.length > 7 ? yes.slice(0, 6) : yes;
   let y = 540;
   for (const tool of shown) {

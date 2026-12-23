@@ -158,7 +158,7 @@ export function headingOf(route: Route): string {
 
 export function titleOf(route: Route): string {
   if (route.page === 'home') return words.site.title;
-  let heading = headingOf(route);
+  let heading = route.page === 'plain' ? words.about.plain : headingOf(route);
   if (route.page === 'work') heading = words.about.at(heading, jobBy(route.job)!.name);
   if (route.page === 'ship' && route.job) heading = words.about.shipJob(heading);
   return words.about.title(heading);

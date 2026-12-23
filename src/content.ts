@@ -96,6 +96,7 @@ export const site = {
 /** Titles and descriptions for search results and shared links, where a page has none of its own. */
 export const about = {
   title: (heading: string) => `${heading} · Liam Sarsfield`,
+  plain: 'The words without the ship',
   at: (work: string, job: string) => `${work} at ${job}`,
   shipJob: (job: string) => `${job}: the tools I used`,
   tool: (tool: string) => `Where I used ${tool}, job by job.`,
@@ -532,7 +533,7 @@ export const sideProjects: SideProject[] = [
     href: 'https://github.com/LiamSarsfield/checkers-bot',
     links: [
       {
-        name: 'Discord invitation',
+        name: 'Discord invite',
         href: 'https://discord.gg/RnAv9ZwPMY',
         about: 'where the Checkers bot plays',
       },
