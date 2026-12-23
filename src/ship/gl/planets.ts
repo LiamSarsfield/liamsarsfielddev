@@ -6,6 +6,8 @@ import { newCanvas, newTexture, UNIT } from './textures';
 /** The way every planet leans. The scene's shader uses the same one. */
 const AXIS = normalize([0.28, 0.93, 0.22]);
 const STRIPS = 16;
+/** How wide the map of a planet on the screen is, in pixels. */
+const SMALL = 512;
 
 interface PlanetMap {
   frame: WebGLFramebuffer;
@@ -22,6 +24,7 @@ interface PlanetMap {
 export class Planets {
   private readonly maps: [PlanetMap, PlanetMap];
   private small?: PlanetMap;
+  private readonly copies = new Map<World, { buffer: WebGLBuffer; done: WebGLSync | null }>();
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -120,17 +123,43 @@ export class Planets {
     });
   }
 
-  /** The same planet as a small round picture, for the screen. */
-  private paintBall(world: World, size: number): HTMLCanvasElement {
+  /**
+   * A small map of a planet, copied back from the graphics chip. It comes some frames after it is
+   * first asked for, because waiting for it would hold up the flight.
+   */
+  private smallMap(world: World): Uint8Array | undefined {
     const { gl } = this;
-    const width = 512;
-    const height = width / 2;
-    this.small ??= this.newMap(width);
-    this.paintRows(this.small, world, 0, height);
-    const map = new Uint8Array(width * height * 4);
-    gl.readBuffer(gl.COLOR_ATTACHMENT0);
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, map);
+    const bytes = SMALL * (SMALL / 2) * 4;
+    const copy = this.copies.get(world);
+    if (!copy) {
+      this.small ??= this.newMap(SMALL);
+      this.paintRows(this.small, world, 0, SMALL / 2);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0);
+      gl.readPixels(0, 0, SMALL, SMALL / 2, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.copies.set(world, { buffer, done: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) });
+      return undefined;
+    }
+    if (copy.done && gl.getSyncParameter(copy.done, gl.SYNC_STATUS) !== gl.SIGNALED) {
+      return undefined;
+    }
+    const map = new Uint8Array(bytes);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, copy.buffer);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, map);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.deleteBuffer(copy.buffer);
+    gl.deleteSync(copy.done);
+    this.copies.delete(world);
+    return map;
+  }
 
+  /** The same planet as a small round picture, for the screen. */
+  private paintBall(map: Uint8Array, size: number): HTMLCanvasElement {
+    const width = SMALL;
+    const height = width / 2;
     const radius = Math.round(size);
     const side = radius * 2 + 2;
     const canvas = newCanvas(side, side);
@@ -160,12 +189,13 @@ export class Planets {
 
   /**
    * A planet with its rings, in a picture six times as wide as `radius`, at twice the detail.
-   * Nothing until the graphics chip can paint this kind of planet.
+   * Nothing until the graphics chip has painted it.
    */
   ball(world: World, radius: number): HTMLCanvasElement | undefined {
     const known = this.balls.get(world);
     if (known) return known;
-    if (!this.painterOf(world).isReady) return undefined;
+    const map = this.painterOf(world).isReady && this.smallMap(world);
+    if (!map) return undefined;
     const size = radius * 2;
     const middle = size * 3;
     const canvas = newCanvas(middle * 2, middle * 2);
@@ -190,7 +220,7 @@ export class Planets {
       pen.restore();
     };
     drawRings(false);
-    pen.drawImage(this.paintBall(world, size), -size - 1, -size - 1);
+    pen.drawImage(this.paintBall(map, size), -size - 1, -size - 1);
     drawRings(true);
     this.balls.set(world, canvas);
     return canvas;

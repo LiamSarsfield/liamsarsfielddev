@@ -128,6 +128,15 @@ main:focus-visible,
   width: 1px;
 }
 
+::selection {
+  background: var(--mark);
+  color: var(--paper);
+}
+
+.ship ::selection {
+  color: var(--space);
+}
+
 .skip {
   background: var(--ink);
   color: var(--pale);
@@ -159,6 +168,9 @@ html:not(.ship) .stage,
 html:not(.ship) .controls,
 html:not(.ship) .timeline-ship,
 html:not(.can-have-ship) .can-have-ship.button,
+html:not(.slow-ship) .slow,
+.ship .slow,
+[data-page='plain'] .slow,
 .ship .without-ship {
   display: none;
 }

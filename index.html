@@ -7,11 +7,24 @@
     <!--head-->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
-      // Runs before the first paint, so a page that will have the ship is never drawn without it.
-      if (window.WebGL2RenderingContext) {
-        document.documentElement.classList.add('can-have-ship');
-        if (!/\/plain\/?$/.test(location.pathname)) document.documentElement.classList.add('ship');
-      }
+      // Runs before the first paint, so the page never changes from one look to the other.
+      (function (page) {
+        var gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) return;
+        // Firefox names the graphics chip without the extension, and warns when it is used.
+        var named =
+          !/Firefox/.test(navigator.userAgent) && gl.getExtension('WEBGL_debug_renderer_info');
+        var chip = gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+        // Without a graphics chip the ship is too slow to enjoy, so it is only offered.
+        if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) {
+          page.add('slow-ship');
+        } else {
+          page.add('can-have-ship');
+          if (!/\/plain\/?$/.test(location.pathname)) page.add('ship');
+        }
+        // A browser keeps only a few of these, and the ship needs one.
+        gl.getExtension('WEBGL_lose_context').loseContext();
+      })(document.documentElement.classList);
     </script>
     <script
       type="module"

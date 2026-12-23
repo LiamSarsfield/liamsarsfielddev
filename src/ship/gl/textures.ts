@@ -55,6 +55,10 @@ export function keyNumber(character: string): number {
   return row < 0 ? NO_KEY : row * 11 + TYPED[row]!.indexOf(character.toLowerCase());
 }
 
+/** The letters are painted once, so a font that comes later would never be seen. */
+export const fontsLoaded = () =>
+  Promise.all([BODY, DISPLAY].map((font) => document.fonts.load(`400 40px ${font}`)));
+
 /** Draws every letter on the ship into one picture: seven rows of 128 pixels. */
 export function drawLettering(gl: WebGL2RenderingContext) {
   const cell = 128;

@@ -1,56 +1,28 @@
 import { watch } from 'vue';
 import type { Site } from '../site/site';
 import { connect } from './controls';
-import { BODY, DISPLAY } from './glass/page';
 import { Renderer } from './gl/renderer';
 import { ShipEngine, type Deck } from './ship';
 import { worldOf, worlds } from './worlds';
 
 export interface StartOptions {
   opening: boolean;
-  /** Draw it even without a graphics chip. */
-  evenSlowly: boolean;
   /** The graphics chip has taken the picture away. */
   onLost: () => void;
 }
 
-const newContext = (canvas: HTMLCanvasElement, evenSlowly: boolean) =>
-  canvas.getContext('webgl2', {
+/** Starts the ship, and returns how to stop it. Returns nothing when the browser cannot draw. */
+export async function startShip(site: Site, deck: Deck, options: StartOptions) {
+  const { canvas } = deck;
+  const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
     powerPreference: 'high-performance',
-    failIfMajorPerformanceCaveat: !evenSlowly,
   });
+  if (!gl) return undefined;
 
-/** Chrome does not count drawing without a graphics chip as a caveat, so its name has to tell. */
-function drawsInSoftware(gl: WebGL2RenderingContext) {
-  // Firefox gives the name without the extension, and warns when it is used.
-  const named = navigator.userAgent.includes('Firefox')
-    ? null
-    : gl.getExtension('WEBGL_debug_renderer_info');
-  const name = String(gl.getParameter(named?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-}
-
-/** Whether the browser can draw the ship at all, however slowly. */
-export const canDraw = () => newContext(document.createElement('canvas'), true) !== null;
-
-/**
- * Starts the ship, and returns how to stop it. Returns nothing when the browser has no graphics
- * chip to draw with, because the ship would then be too slow to enjoy.
- */
-export async function startShip(site: Site, deck: Deck, options: StartOptions) {
-  const { canvas } = deck;
-  const gl = newContext(canvas, options.evenSlowly);
-  if (!gl || (!options.evenSlowly && drawsInSoftware(gl))) return undefined;
-
-  const fonts = [`400 40px ${BODY}`, `400 90px ${DISPLAY}`];
   const small = innerWidth <= 760;
-  const [renderer] = await Promise.all([
-    Renderer.create(gl, worldOf(site.state.route) ?? worlds.home!, small),
-    // The letters are painted once, so a font that comes later would never be seen.
-    ...fonts.map((font) => document.fonts.load(font)),
-  ]);
+  const renderer = await Renderer.create(gl, worldOf(site.state.route) ?? worlds.home!, small);
 
   const ship = new ShipEngine(site, renderer, deck, options.opening);
   site.board(ship);

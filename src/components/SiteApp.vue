@@ -16,8 +16,8 @@
     <ShipControls />
     <PageWords v-if="state.route.page !== 'plain'" ref="words" />
     <SiteNav @type="type" @fill="fillScreen" />
-    <p v-if="isSlow" class="slow" role="status">
-      {{ ui.slow }} <button type="button" @click="launch(true)">{{ ui.tryAnyway }}</button>
+    <p class="slow" role="status">
+      {{ ui.slow }} <button type="button" @click="launch">{{ ui.tryAnyway }}</button>
     </p>
     <p class="unseen" aria-live="polite">{{ announced }}</p>
   </div>
@@ -46,7 +46,6 @@ const stage = useTemplateRef('stage');
 const timeline = useTemplateRef('timeline');
 const words = useTemplateRef('words');
 const isStacked = ref(false);
-const isSlow = ref(false);
 const announced = ref('');
 let stopShip: (() => void) | undefined;
 let isLaunching = false;
@@ -72,15 +71,14 @@ function rememberVisit() {
   }
 }
 
-async function launch(evenSlowly = false) {
+async function launch() {
   if (isLaunching || stopShip) return;
   isLaunching = true;
-  isSlow.value = false;
   document.documentElement.classList.add('ship');
   await nextTick();
   const { canvas, prompt } = stage.value!;
   try {
-    const { canDraw, startShip } = await import('../ship/start');
+    const { startShip } = await import('../ship/start');
     stopShip = await startShip(
       site,
       {
@@ -100,11 +98,11 @@ async function launch(evenSlowly = false) {
         xrayLine: () => stage.value?.xrayLine ?? 50,
         tint: (colour) => document.documentElement.style.setProperty('--lit', colour),
       },
-      { opening: state.route.page === 'home' && isFirstVisit(), evenSlowly, onLost: showWords },
+      { opening: state.route.page === 'home' && isFirstVisit(), onLost: showWords },
     );
-    isSlow.value = !stopShip && !evenSlowly && canDraw();
     if (stopShip) {
       document.documentElement.classList.add('can-have-ship');
+      document.documentElement.classList.remove('slow-ship');
       rememberVisit();
     }
   } catch (error) {
@@ -117,7 +115,7 @@ async function launch(evenSlowly = false) {
 /** Without the ship the page is its words, on paper. */
 function showWords() {
   stopShip = undefined;
-  document.documentElement.classList.remove('ship', 'can-have-ship');
+  document.documentElement.classList.remove('ship', 'can-have-ship', 'slow-ship');
 }
 
 function focusWords() {

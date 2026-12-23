@@ -7,7 +7,7 @@ import type { Vec2, Vec3 } from '../maths';
 import type { World } from '../worlds';
 import { Planets } from './planets';
 import { Program, ProgramFamily } from './program';
-import { drawLettering, newTexture, sharpen, UNIT } from './textures';
+import { drawLettering, fontsLoaded, newTexture, sharpen, UNIT } from './textures';
 
 /** One of the examples, or a job's drawing, before it is laid into the glass. */
 export interface ExamplePicture {
@@ -83,7 +83,6 @@ export class Renderer {
       Math.min(largest, small ? 2048 : 4096),
     );
     this.examples = new ProgramFamily(gl, examplesSource, 'uScene', String);
-    drawLettering(gl);
 
     gl.activeTexture(gl.TEXTURE0 + UNIT.frame);
     this.frame = { texture: newTexture(gl, true), buffer: gl.createFramebuffer(), size: '' };
@@ -96,11 +95,15 @@ export class Renderer {
 
   /** Ready to draw once the ship and the first planet are compiled. The rest comes when asked for. */
   static async create(gl: WebGL2RenderingContext, world: World, small: boolean) {
+    // The first ask for an extension waits for the graphics chip, so it comes before the compiling.
+    gl.getExtension('EXT_texture_filter_anisotropic');
     const scene = new Program(gl, sceneSource);
     const composite = new Program(gl, compositeSource);
     const renderer = new Renderer(gl, scene, composite, small);
     const needed = [scene, composite, renderer.planets.painterOf(world)];
-    await Promise.all(needed.map((program) => program.ready));
+    await Promise.all([...needed.map((program) => program.ready), fontsLoaded()]);
+    // Sending a picture to a graphics chip that is still compiling stops the page until it is done.
+    drawLettering(gl);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     // One triangle, large enough to cover the picture.
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
