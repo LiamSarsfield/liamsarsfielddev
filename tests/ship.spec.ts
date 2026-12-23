@@ -14,6 +14,9 @@ async function openShip(page: Page, path: string) {
   await expect(drawing).toBeVisible({ timeout: 40_000 });
 }
 
+/** Looks once, because the opening ends by itself and waiting would hide it. */
+const isOpening = async (page: Page) => (await page.locator('.site.opening').count()) > 0;
+
 const visited = (page: Page) => page.addInitScript(() => localStorage.setItem('visited', 'yes'));
 
 test('plays the opening on a first visit only, and a key skips it', async ({ page }) => {
@@ -24,7 +27,7 @@ test('plays the opening on a first visit only, and a key skips it', async ({ pag
   await expect(page.locator('.site.opening')).toHaveCount(0);
 
   await openShip(page, './');
-  await expect(page.locator('.site.opening')).toHaveCount(0);
+  expect(await isOpening(page)).toBe(false);
 });
 
 test('goes where a visitor types', async ({ page }) => {
@@ -72,12 +75,31 @@ test('leaves for the plain page and comes back', async ({ page }) => {
   await expect(page.locator('.plain')).toHaveCount(0);
 });
 
+test('brings the ship to a visitor who came to the plain page first', async ({ page }) => {
+  await visited(page);
+  await page.addInitScript(() => {
+    // The ship is only offered here to a browser with a graphics chip, so this one names one.
+    const UNMASKED_RENDERER = 0x9246;
+    const { prototype } = WebGL2RenderingContext;
+    prototype.getParameter = new Proxy(Reflect.get(prototype, 'getParameter'), {
+      apply: (real, gl, [name]) =>
+        name === UNMASKED_RENDERER ? 'A graphics chip' : Reflect.apply(real, gl, [name]),
+    });
+  });
+  await page.goto('./plain/');
+  await page.getByRole('button', { name: 'Bring the ship back' }).click();
+  await expect(page.locator('.site.drawing')).toBeVisible({ timeout: 40_000 });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   test('has the words under the ship, worked by touch', async ({ page }) => {
     await visited(page);
     await openShip(page, './');
+    const ship = (await page.locator('canvas').boundingBox())!;
+    const words = (await page.locator('#words').boundingBox())!;
+    expect(words.y).toBeGreaterThanOrEqual(ship.y + ship.height);
     await page.locator('#words').getByText('Mackessy').tap();
     await expect(page).toHaveURL(/\/mackessy\/$/);
     await expect(page.locator('#words h1')).toBeVisible();
@@ -90,7 +112,7 @@ test.describe('with less motion', () => {
 
   test('has no opening, no flights and no game', async ({ page }) => {
     await openShip(page, './');
-    await expect(page.locator('.site.opening')).toHaveCount(0);
+    expect(await isOpening(page)).toBe(false);
     await expect(page.getByRole('link', { name: 'fly it yourself' })).toBeHidden();
     await openShip(page, './fly/');
     await expect(page.getByText('This game is off')).toBeAttached();
