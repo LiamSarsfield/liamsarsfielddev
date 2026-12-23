@@ -197,6 +197,32 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  // The brief asks that zoom works, also while the line between maths and picture covers the ship.
+  test('grows with a pinch, also with the line across the ship', async ({ page, context }) => {
+    await visited(page);
+    await openShip(page, './ship/');
+    const { width, height } = (await page.locator('canvas').boundingBox())!;
+    const devtools = await context.newCDPSession(page);
+    const pinch = async () => {
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...apart: number[]) =>
+        devtools.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: apart.flatMap((gap) => [
+            { x: width / 2 - gap, y: height / 2, id: 0 },
+            { x: width / 2 + gap, y: height / 2, id: 1 },
+          ]),
+        });
+      await touch('touchStart', 25);
+      for (let gap = 35; gap <= 95; gap += 10) await touch('touchMove', gap);
+      await touch('touchEnd');
+    };
+    const scale = () => page.evaluate(() => visualViewport!.scale);
+    await page.getByRole('button', { name: 'see how it is drawn' }).tap();
+    await expect(page.getByRole('slider', { name: 'Move the line' })).toBeVisible();
+    await pinch();
+    await expect.poll(scale).toBeGreaterThan(1.5);
+  });
+
   test('keeps the timeline clear of the game, from its start to its end', async ({ page }) => {
     test.setTimeout(120_000);
     await visited(page);

@@ -177,12 +177,12 @@
 .xray-line {
   appearance: none;
   background: none;
-  cursor: ew-resize;
   height: 100%;
   inset: 0;
   margin: 0;
+  /* Chromium allows no pinch on a slider, and this one covers the ship. So only its line is pressed. */
+  pointer-events: none;
   position: absolute;
-  touch-action: pan-y pinch-zoom;
   width: 100%;
 }
 
@@ -193,7 +193,9 @@
 .xray-line::-webkit-slider-thumb {
   appearance: none;
   background: linear-gradient(90deg, transparent 12px, #fff 12px 14px, transparent 14px);
+  cursor: ew-resize;
   height: 100%;
+  pointer-events: auto;
   width: 26px;
 }
 
@@ -201,7 +203,9 @@
   background: linear-gradient(90deg, transparent 12px, #fff 12px 14px, transparent 14px);
   border: 0;
   border-radius: 0;
+  cursor: ew-resize;
   height: 200vh;
+  pointer-events: auto;
   width: 26px;
 }
 
