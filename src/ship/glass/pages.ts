@@ -132,6 +132,8 @@ function homePage(page: GlassPage, { site, ball }: PageMaker, route: On<'home' |
   }
 
   const fit = Math.min(1, spacing / 324);
+  const isNamed = (stop?: string) =>
+    stop !== undefined && (!subject || subject.work.some(([slug]) => slug === stop));
   const presses = stops.map((stop, index): Press => {
     const { x, y, radius } = plot(index);
     const job = jobBy(stop);
@@ -141,8 +143,11 @@ function homePage(page: GlassPage, { site, ball }: PageMaker, route: On<'home' |
       down: number,
       options?: Parameters<GlassPage['write']>[4],
     ) => {
-      const left = x - page.measure(text, size * fit) / 2 - MARGIN;
-      page.write(text, left, y + radius + down, size * fit, options);
+      const isBesideName = isNamed(stops[index - 1]) || isNamed(stops[index + 1]);
+      const room = isBesideName ? spacing - 36 : Infinity;
+      const fitted = size * fit * Math.min(1, room / page.measure(text, size * fit));
+      const left = x - page.measure(text, fitted) / 2 - MARGIN;
+      page.write(text, left, y + radius + down, fitted, options);
     };
     const chosen = subject?.work.filter(([slug]) => slug === stop);
     if (!chosen || chosen.length) center(job?.name ?? next.name, 46, 76, { lit: true });
