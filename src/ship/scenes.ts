@@ -56,12 +56,12 @@ export interface Scene {
 export const scenes: Record<SceneName, Scene> = {
   pages: {
     id: 1,
-    at: [1100, 596, 0.92],
+    at: [1100, 604, 0.88],
     title: { at: [-4, 190], size: 140 },
-    points: { at: [1200, 100], width: 780 },
+    points: { at: [1200, 86], width: 780 },
     controls: [[4, 1000]],
-    caption: { at: [4, 912] },
-    labels: { count: { at: [1100, 646], size: 160, step: 0, big: true } },
+    caption: { at: [4, 918] },
+    labels: { count: { at: [1100, 654], size: 160, step: 0, big: true } },
   },
   largest: {
     id: 2,
@@ -77,9 +77,9 @@ export const scenes: Record<SceneName, Scene> = {
     id: 3,
     at: [1100, 370, 1.15],
     title: { at: [-4, 960], size: 190 },
-    points: { at: [640, 800], width: 1340 },
+    points: { at: [640, 826], width: 1340 },
     controls: [[640, 990]],
-    caption: { at: [640, 880] },
+    caption: { at: [640, 896] },
     labels: {
       left: { at: [621, 748], size: 38 },
       middle: { at: [1090, 748], size: 38 },
