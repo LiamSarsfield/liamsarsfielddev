@@ -19,7 +19,7 @@ import type { Route } from '../../site/routes';
 import type { Site } from '../../site/site';
 import { jobScenes, wordsOnly } from '../scenes';
 import { stops } from '../worlds';
-import { columnAt, drawChart, ROW, rowAt } from './chart';
+import { column, columnAt, drawChart, ROW, rowAt } from './chart';
 import { drawCourse, plot, spacing, type BallPainter } from './course';
 import { drawExampleWords } from './exampleWords';
 import { jobLayouts } from './jobLayouts';
@@ -299,21 +299,32 @@ function toolsPage(page: GlassPage, { site, stacked }: PageMaker) {
     page.write(line, 540, 150 + index * 50, 36, { opacity: 0.75 });
   });
   jobs.forEach((job, index) => {
-    const x = columnAt(index) - page.measure(job.name, 36) / 2;
-    page.write(job.name, x, 306, 36, {
+    const size = 36 * Math.min(1, (column - 28) / page.measure(job.name, 36));
+    const x = columnAt(index) - page.measure(job.name, size) / 2;
+    page.write(job.name, x, 306, size, {
       lit: true,
       press: toPage(site, { page: 'job', job: job.slug }),
     });
   });
   let x = page.write(tools.more, 1000, 110, 36, { opacity: 0.75 }) + 30;
-  let y = 110;
+  const lines: [tool: string, x: number][][] = [[]];
   for (const tool of allTools.filter((item) => !chartTools.includes(item))) {
-    if (x + page.measure(tool, 36) > TEXT_WIDTH) {
+    const width = page.measure(tool, 36);
+    if (x + width > TEXT_WIDTH) {
       x = 1000;
-      y += 58;
+      lines.push([]);
     }
-    x = page.write(tool, x, y, 36, { lit: true, press: toPage(site, { page: 'tool', tool }) }) + 38;
+    lines[lines.length - 1]!.push([tool, x]);
+    x += width + 38;
   }
+  // The last line stays above the names of the columns.
+  const gap = Math.min(58, 152 / Math.max(1, lines.length - 1));
+  lines.forEach((line, index) => {
+    for (const [tool, x] of line) {
+      const press = toPage(site, { page: 'tool', tool });
+      page.write(tool, x, 110 + index * gap, 36, { lit: true, press });
+    }
+  });
   const presses = chartTools.map((tool, index) => {
     const press = toPage(site, { page: 'tool', tool });
     page.write(tool, 4, rowAt(index), Math.min(36, ROW - 10), { press, shows: 'band' });
@@ -358,13 +369,15 @@ function comparePage(page: GlassPage, { site }: PageMaker, route: On<'compare'>)
   const from = jobBy(route.from)!;
   const to = jobBy(route.to)!;
   page.heading(words.ui.span(from.name, to.name), compare.about);
+  const letters = jobs.reduce((sum, job) => sum + page.measure(job.name, 42), 0);
+  const size = 42 * Math.min(1, (TEXT_WIDTH - 160 - jobs.length * 78) / letters);
   (['from', 'to'] as const).forEach((side, row) => {
     page.write(compare[side], 4, 526 + row * 80, 42, { opacity: 0.75 });
     let x = 160;
     for (const job of jobs) {
       const other: Route = { page: 'compare', ...pairWith(route, side, job.slug) };
       const press = { ...toPage(site, other), key: `${side}:${job.slug}` };
-      x = page.tag(job.name, x, 526 + row * 80, press, () => job.slug === route[side]);
+      x = page.tag(job.name, x, 526 + row * 80, press, () => job.slug === route[side], size);
     }
   });
   let y = 716;

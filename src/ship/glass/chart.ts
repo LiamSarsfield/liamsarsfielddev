@@ -7,7 +7,7 @@ import type { Press } from './press';
 export const ROW = Math.min(48, 672 / chartTools.length);
 const TOP = 380;
 const LEFT = 600;
-const column = jobs.length > 1 ? Math.min(300, 1200 / (jobs.length - 1)) : 300;
+export const column = jobs.length > 1 ? Math.min(300, 1200 / (jobs.length - 1)) : 300;
 
 export const columnAt = (job: number) => LEFT + job * column;
 /** The line a row's text sits on. */

@@ -149,9 +149,9 @@ export class GlassPage {
   }
 
   /** A button. Its cut corners make it read as something to press. Returns where the next goes. */
-  tag(text: string, x: number, y: number, press: Press, isOn?: () => boolean): number {
-    const width = this.measure(text, 42) + 52;
-    this.write(text, x + 26, y, 42, { press, lit: true, shows: 'itself' });
+  tag(text: string, x: number, y: number, press: Press, isOn?: () => boolean, size = 42): number {
+    const width = this.measure(text, size) + 52;
+    this.write(text, x + 26, y, size, { press, lit: true, shows: 'itself' });
     const hit = this.hits[this.hits.length - 1]!;
     Object.assign(hit, { x: x + MARGIN, y: y - 47, width, height: 66 });
     this.tags.push({ x: hit.x, y: hit.y, width, height: hit.height, hit, isOn });
