@@ -1,0 +1,240 @@
+/* Each page's words. On paper by themselves, or under the ship on a small screen. */
+
+.words {
+  margin-inline: auto;
+  max-width: 46rem;
+  overflow-wrap: break-word;
+  padding: 1rem 1.25rem 2.5rem;
+}
+
+.words > * + * {
+  margin-top: 0.75rem;
+}
+
+.words h1 {
+  font-size: clamp(2.5rem, 9vw, 4rem);
+  line-height: 1;
+}
+
+.words h2 {
+  margin-top: 1.75rem;
+}
+
+.words p {
+  max-width: 65ch;
+}
+
+.words .lit {
+  color: var(--mark);
+}
+
+.words .points li {
+  margin-inline-start: 1.1rem;
+  list-style: square;
+}
+
+.words .points li + li {
+  margin-top: 0.4rem;
+}
+
+.rows > li {
+  border-top: 1px solid var(--line);
+}
+
+.rows a,
+.rows button,
+.words button.row {
+  color: var(--mark);
+  display: block;
+  min-height: 44px;
+  padding: 0.6rem 0;
+  text-decoration: none;
+  width: 100%;
+}
+
+.words button.row {
+  border-top: 1px solid var(--line);
+}
+
+.rows small {
+  color: var(--text);
+  display: block;
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+.rows small.lit {
+  color: var(--mark);
+  opacity: 1;
+}
+
+.words .inline {
+  color: var(--mark);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.25rem;
+}
+
+.tags a,
+.tags button {
+  align-items: center;
+  color: var(--mark);
+  display: inline-flex;
+  min-height: 44px;
+  text-decoration-color: transparent;
+}
+
+.tags .on,
+.tags [aria-pressed='true'] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+
+.dots {
+  display: inline-flex;
+  float: inline-end;
+  gap: 1rem;
+  padding-block: 0.4rem;
+}
+
+.dots i {
+  background: var(--line);
+  border-radius: 50%;
+  height: 0.65rem;
+  width: 0.65rem;
+}
+
+.dots .on {
+  background: var(--mark);
+}
+
+.words dl > div {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 8rem 1fr;
+  padding-block: 0.6rem;
+}
+
+.words dt {
+  color: var(--mark);
+}
+
+.words input[type='range'] {
+  accent-color: var(--mark);
+  display: block;
+  height: 44px;
+  margin: 0;
+  width: 100%;
+}
+
+.words textarea {
+  background: transparent;
+  border: 1px solid;
+  border-radius: 4px;
+  color: inherit;
+  display: block;
+  margin-block: 0.5rem;
+  padding: 0.6rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.words textarea::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+
+@media (hover: hover) {
+  .rows a:hover,
+  .rows button:hover,
+  .tags a:hover,
+  .tags button:hover,
+  .words button.row:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+
+  .rows small {
+    text-decoration: none;
+  }
+}
+
+/* The pages at the top, and the stops of my career, when there is no ship. */
+
+.site {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  order: -1;
+  padding: 0.5rem 1.25rem;
+}
+
+.site-nav a,
+.site-nav button {
+  align-items: center;
+  display: inline-flex;
+  min-height: 44px;
+  text-decoration-color: transparent;
+}
+
+.site-nav [aria-current] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+
+.timeline ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+html:not(.ship) .timeline {
+  border-block: 1px solid var(--line);
+  padding: 0.25rem 1.25rem;
+}
+
+.timeline a {
+  align-items: baseline;
+  display: inline-flex;
+  gap: 0.5ch;
+  min-height: 44px;
+  padding-block: 0.6rem;
+  text-decoration: none;
+}
+
+.timeline .here {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+
+.timeline small {
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+
+.slow {
+  background: var(--ink);
+  color: var(--pale);
+  order: -2;
+  padding: 0.75rem 1.25rem;
+}
+
+.slow button {
+  min-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* Without the ship the first page is the plain one, so its short words would only repeat it. */
+html:not(.ship) [data-page='home'] .words {
+  display: none;
+}
