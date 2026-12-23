@@ -34,7 +34,11 @@ describe.each(jobs.map((job) => [job.name, job] as const))('%s', (_, job) => {
     expect(job.slug).toMatch(SLUG);
     expect(job.tools.length).toBeGreaterThan(0);
     expect(job.work.length).toBeGreaterThan(0);
-    if (job !== jobs.at(-1)) expect(job.to).toBeGreaterThanOrEqual(job.from);
+    expect(job.from).toSatisfy(Number.isInteger);
+    if (job !== jobs.at(-1)) {
+      expect(job.to).toSatisfy(Number.isInteger);
+      expect(job.to).toBeGreaterThanOrEqual(job.from);
+    }
     expect(Object.keys(jobLayouts)).toContain(job.layout);
   });
 

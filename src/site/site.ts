@@ -41,11 +41,8 @@ export interface SiteState extends ExampleState {
   touring: boolean;
   flight: { phase: 'off' | 'waiting' | 'flying' | 'done'; dodged: number; place: string };
   typed: string;
-  /**
-   * The link, button or slider with the keyboard's focus. Its twin on the glass has the same key,
-   * and the ship lights that twin and sets `onGlass`. Without a twin its label is shown instead.
-   */
-  focused: { key: string; label: string; onGlass: boolean } | null;
+  /** The name of the control with the keyboard's focus, while the glass has no twin of it to show. */
+  focusName: string;
   /** The device asks for less motion. */
   still: boolean;
   opening: boolean;
@@ -79,7 +76,7 @@ export function createSite(route: Route, base = '/') {
     touring: false,
     flight: { phase: 'off', dodged: 0, place: '' },
     typed: '',
-    focused: null,
+    focusName: '',
     still: false,
     opening: false,
     drawing: false,
@@ -238,8 +235,8 @@ export function createSite(route: Route, base = '/') {
     ship?.motionChanged();
   }
 
-  function compareTools(text: string, short?: boolean) {
-    state.match = text.trim() ? matchTools(text, short) : null;
+  function compareTools(text: string) {
+    state.match = text.trim() ? matchTools(text) : null;
     open({ page: 'match' });
   }
 
@@ -247,12 +244,12 @@ export function createSite(route: Route, base = '/') {
   function run(line: string) {
     const command = interpret(line);
     if (!command) return;
-    // Here a line that names no page of its own is the list the page asks for.
-    const isList = 'go' in command && ['tool', 'unknown'].includes(command.go.page);
-    if (state.route.page === 'match' && isList) compareTools(line, true);
+    // Here a line that names no page of its own is the list or the advert the page asks for.
+    const isForMatch = 'go' in command && ['tool', 'unknown'].includes(command.go.page);
+    if (state.route.page === 'match' && isForMatch) compareTools(line);
     else if ('go' in command) open(command.go);
     else if ('do' in command) act(command.do);
-    else compareTools(command.match, true);
+    else compareTools(command.match);
   }
 
   function showStep(step: number) {
@@ -335,6 +332,7 @@ export function createSite(route: Route, base = '/') {
       state.drawing = Boolean(newShip);
       if (newShip) return;
       state.opening = false;
+      state.focusName = '';
       state.flight.phase = 'off';
       state.gone = state.route.page === 'plain';
     },

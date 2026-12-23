@@ -13,9 +13,7 @@
     />
     <LayerNotes v-if="state.route.page === 'ship'" ref="notes" :slug="state.route.job" />
     <p class="caption" :class="{ on: caption }" role="status">{{ caption }}</p>
-    <p v-if="state.focused?.label && !state.focused.onGlass" class="focused" aria-hidden="true">
-      {{ state.focused.label }}
-    </p>
+    <p v-if="state.focusName" class="focused" aria-hidden="true">{{ state.focusName }}</p>
     <input
       v-show="state.xray && state.route.page === 'ship'"
       v-model.number="xrayLine"

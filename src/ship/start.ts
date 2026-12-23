@@ -29,10 +29,6 @@ export async function startShip(site: Site, deck: Deck, options: StartOptions) {
   const disconnect = connect(ship, site, deck);
   const { state } = site;
   const stopWatching = [
-    watch(
-      () => state.focused,
-      () => ship.focusChanged(),
-    ),
     watch(deck.isStacked, () => ship.relayout()),
     watch(
       () => [

@@ -6,7 +6,6 @@ import type { Site } from '../site/site';
 const DRAG = 6;
 /** Pasted text longer than this is a job advert, not something to run. */
 const LONG_PASTE = 24;
-const SHORT_LIST = 60;
 
 const STEERING: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 };
 
@@ -212,7 +211,7 @@ export function connect(ship: ShipEngine, site: Site, { canvas, prompt }: Deck):
       const text = event.clipboardData?.getData('text') ?? '';
       if (text.length <= LONG_PASTE && state.route.page !== 'match') return;
       event.preventDefault();
-      site.compareTools(text, text.length < SHORT_LIST);
+      site.compareTools(text);
     },
     options,
   );

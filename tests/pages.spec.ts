@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { destinations } from './destinations';
 
 // The brief for this site: each page has its own address and the back button works, nothing scrolls
 // sideways from 320 to 1920 pixels, contrast is at least 4.5 to 1, a first visit loads at most
@@ -124,14 +125,20 @@ test('opens its links to other sites in a new tab, and the CV', async ({ page, c
     (url) => url.hostname !== 'localhost',
     (route) => route.fulfill({ body: 'Elsewhere' }),
   );
-  for (const path of ['./plain/', './projects/', './automattic/lcp-images/']) {
+  const pages = { 'plain/': Object.values(destinations).flat(), ...destinations };
+  for (const [path, addresses] of Object.entries(pages)) {
     await page.goto(path);
-    const outside = page.locator('main:visible a[target="_blank"]');
-    expect(await outside.count()).toBeGreaterThan(0);
-    for (const link of await outside.all()) {
-      const address = (await link.getAttribute('href'))!;
-      const [opened] = await Promise.all([context.waitForEvent('page'), link.press('Enter')]);
-      await expect(opened).toHaveURL(address);
+    const words = page.locator('main:visible');
+    const found = await words
+      .locator('a[href^="http"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(found.sort(), path).toEqual([...addresses].sort());
+    for (const address of addresses) {
+      const [opened] = await Promise.all([
+        context.waitForEvent('page'),
+        words.locator(`a[href="${address}"]`).press('Enter'),
+      ]);
+      await expect(opened).toHaveURL(new URL(address).href);
       await opened.close();
     }
   }

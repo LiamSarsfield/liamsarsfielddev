@@ -1,5 +1,5 @@
 <template>
-  <main id="words" class="words" tabindex="-1" @focusin="light" @focusout="state.focused = null">
+  <main id="words" class="words" tabindex="-1" @focusin="comeNear">
     <HomeWords v-if="route.page === 'home' || route.page === 'follow'" />
     <JobWords v-else-if="route.page === 'job'" :slug="route.job" />
     <WorkWords v-else-if="route.page === 'work'" :job-slug="route.job" :work-slug="route.work" />
@@ -51,15 +51,8 @@ import WorkWords from './words/WorkWords.vue';
 const { state } = useSite();
 const route = computed(() => state.route);
 
-function light(event: FocusEvent) {
-  const element = event.target as Element;
-  // The match page's form lies over the glass, but only for someone close to it.
-  if (element.closest('form')) state.near = true;
-  const target = element.closest<HTMLElement>('a, input, button:not([type="submit"])');
-  state.focused = target && {
-    key: target.dataset.key ?? '',
-    label: target.ariaLabel ?? target.firstChild?.textContent?.trim() ?? '',
-    onGlass: false,
-  };
+/** The match page's form lies over the glass, but only for someone close to it. */
+function comeNear(event: FocusEvent) {
+  if ((event.target as Element).closest('form')) state.near = true;
 }
 </script>

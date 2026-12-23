@@ -25,4 +25,20 @@ describe('do we match', () => {
     expect(yes.sort()).toEqual(['Go', 'React']);
     expect(no).toEqual(['cobol']);
   });
+
+  it('counts the tools in a list, and not what joins them', () => {
+    expect(matchTools('react, go and\nkafka, ruby on rails or cobol.')).toEqual({
+      yes: expect.arrayContaining(['React', 'Go']),
+      no: ['Ruby', 'Rails', 'Kafka', 'cobol'],
+    });
+  });
+
+  it.each(['We use React, Go and Kafka.', 'Senior developer: React, Go, Kafka'])(
+    'reads “%s” as an advert, however short',
+    (text) => {
+      const { yes, no } = matchTools(text);
+      expect(yes.sort()).toEqual(['Go', 'React']);
+      expect(no).toEqual(['Kafka']);
+    },
+  );
 });

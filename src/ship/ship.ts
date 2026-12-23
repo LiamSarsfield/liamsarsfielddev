@@ -1,4 +1,5 @@
 import { info, jobs, ship as shipWords } from '../content';
+import { focusedControl } from '../site/focus';
 import { jobBy, usedAt } from '../site/lookup';
 import type { Route } from '../site/routes';
 import { tracedJob, type Ship, type Site } from '../site/site';
@@ -70,6 +71,8 @@ export class ShipEngine implements Ship {
   /** The pointer over the canvas, from -1 to 1. */
   pointer: Vec2 = [0, 0];
   hovered: Hit | null = null;
+  /** The twin on the glass of the control with the keyboard's focus. */
+  private focused: Hit | null = null;
   lastKeyAt = LONG_AGO;
 
   private key = NO_KEY;
@@ -171,7 +174,7 @@ export class ShipEngine implements Ship {
     this.loadAt = this.now;
     this.glass.swap(this.newPage());
     this.glass.shownAt = LONG_AGO;
-    this.hovered = null;
+    this.hovered = this.twinOf(this.hovered?.press.key);
     this.needsPaint = true;
   }
 
@@ -276,12 +279,20 @@ export class ShipEngine implements Ship {
     return clamp(([x, y][axis]! - from) / (onGlass(slider.to) - from));
   }
 
-  /** Lights the glass's twin of the link or button that has the keyboard's focus. */
-  focusChanged() {
-    const { focused } = this.site.state;
-    const twin = focused && this.glass.page.hits.find((hit) => hit.press.key === focused.key);
-    if (focused) focused.onGlass = Boolean(twin) && this.isReadable;
-    this.hovered = twin ?? null;
+  private twinOf(key: string | undefined): Hit | null {
+    return this.glass.page.hits.find((hit) => hit.press.key === key) ?? null;
+  }
+
+  /**
+   * Shows what has the keyboard's focus, on the glass or by name. Looked up for each frame, because
+   * the page, its layout and the way to it all change while the focus stays where it is.
+   */
+  private followFocus() {
+    const control = focusedControl();
+    const twin = control && this.isReadable ? this.twinOf(control.key) : null;
+    this.site.state.focusName = control && !twin ? control.name : '';
+    if (twin === this.focused) return;
+    this.focused = twin;
     this.needsPaint = true;
   }
 
@@ -306,6 +317,7 @@ export class ShipEngine implements Ship {
     this.settle(seconds);
     this.advanceFlight(seconds);
     this.advanceExample(seconds);
+    this.followFocus();
     this.drawFrame(detail);
   }
 
@@ -339,6 +351,7 @@ export class ShipEngine implements Ship {
   relayout() {
     if (this.site.state.opening) return;
     this.glass.swap(this.newPage());
+    this.hovered = this.twinOf(this.hovered?.press.key);
     this.needsPaint = true;
   }
 
@@ -441,7 +454,8 @@ export class ShipEngine implements Ship {
         now,
         still: state.still,
         lit: this.accent(),
-        hovered: this.hovered,
+        hovered: this.hovered ?? this.focused,
+        focused: this.focused,
         typed: state.typed,
         lastKeyAt: this.lastKeyAt,
         onWork: state.route.page === 'work',

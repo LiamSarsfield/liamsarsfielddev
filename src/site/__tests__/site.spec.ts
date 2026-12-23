@@ -18,6 +18,14 @@ describe('the match page', () => {
     expect(location.pathname + location.search).toBe('/match/');
   });
 
+  it('takes a short advert at the prompt, and counts its tools only', () => {
+    const site = createSite({ page: 'match' });
+    site.run('We use React, Go and Kafka.');
+    expect(site.state.match?.yes).toHaveLength(2);
+    expect(site.state.match?.no).toEqual(['Kafka']);
+    expect(location.pathname + location.search).toBe('/match/');
+  });
+
   it('still goes to a page that is named', () => {
     const site = createSite({ page: 'match' });
     site.run('home');

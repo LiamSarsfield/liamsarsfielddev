@@ -23,6 +23,7 @@ export interface GlassMoment {
   still: boolean;
   lit: string;
   hovered: Hit | null;
+  focused: Hit | null;
   typed: string;
   lastKeyAt: number;
   onWork: boolean;
@@ -58,7 +59,7 @@ export class Glass {
     this.page = page;
   }
 
-  paint({ now, still, lit, hovered, typed, lastKeyAt, onWork, apart }: GlassMoment) {
+  paint({ now, still, lit, hovered, focused, typed, lastKeyAt, onWork, apart }: GlassMoment) {
     const { page, pen } = this;
     const age = still ? LONG_AGO : now - this.shownAt;
     this.clear();
@@ -70,6 +71,7 @@ export class Glass {
     for (const draw of page.drawings) draw(pen, moment);
     this.paintLines(age, lit, hovered);
     paintHover(pen, lit, hovered);
+    if (focused) paintFocus(pen, focused);
     if (!apart) this.paintPrompt(now, lit, typed, lastKeyAt, onWork);
   }
 
@@ -221,4 +223,11 @@ function paintHover(pen: CanvasRenderingContext2D, lit: string, hovered: Hit | n
   pen.moveTo(x + 14, y + height - 8);
   pen.lineTo(x + width - 14, y + height - 8);
   pen.stroke();
+}
+
+/** A ring that nothing else on the glass has, so it also shows on a button that is on. */
+function paintFocus(pen: CanvasRenderingContext2D, { x, y, width, height }: Hit) {
+  pen.strokeStyle = PALE;
+  pen.lineWidth = 4;
+  pen.strokeRect(x - 9, y - 9, width + 18, height + 18);
 }

@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { links } from '../src/content';
 import { poseOf, project, screenOf, SCREEN_HALF, viewOf } from '../src/ship/camera';
 import { MARGIN } from '../src/ship/glass/page';
 import type { Vec3 } from '../src/ship/maths';
-import { projectLinks } from '../src/site/lookup';
+import { destinations } from './destinations';
 
 // The brief for this site: mouse, touch and keyboard all work the ship, the opening plays on a first
 // visit only and can be skipped, less motion means no flights and no game, and the plain page is
@@ -24,10 +23,15 @@ const isOpening = async (page: Page) => (await page.locator('.site.opening').cou
 
 const visited = (page: Page) => page.addInitScript(() => localStorage.setItem('visited', 'yes'));
 
-/** Whether the small ship on the timeline moved, as it does during each flight, while `go` ran. */
+/**
+ * Whether a flight began while `go` ran. The small ship on the timeline shows one, but only between
+ * two of the timeline's own stops, so not on the way from home or a tool.
+ */
 async function sawFlight(page: Page, go: () => Promise<unknown>) {
   const marker = page.locator('.timeline-ship');
-  await marker.evaluate((ship: SVGElement) => {
+  await marker.evaluate(async (ship: SVGElement) => {
+    // A changed wish for less motion reaches the page with its next frame.
+    await new Promise(requestAnimationFrame);
     delete ship.dataset.flew;
     new MutationObserver(() => {
       if (ship.style.opacity === '1') ship.dataset.flew = 'yes';
@@ -41,8 +45,8 @@ async function sawFlight(page: Page, go: () => Promise<unknown>) {
   return (await marker.getAttribute('data-flew')) === 'yes';
 }
 
-/** Clicks the glass at a place in its own units. Needs less motion, so the ship keeps still. */
-async function clickGlass(page: Page, x: number, y: number) {
+/** Where a place on the glass, in its own units, is on the canvas. The ship has to keep still. */
+async function onCanvas(page: Page, x: number, y: number) {
   const box = (await page.locator('canvas').boundingBox())!;
   const aspect = box.width / box.height;
   const { at, up } = screenOf(1, 0);
@@ -60,10 +64,21 @@ async function clickGlass(page: Page, x: number, y: number) {
     pointer = [right, -top];
   }
   const [left, down] = pointer.map((share) => (share + 1) / 2) as [number, number];
-  const position = { x: left * box.width, y: down * box.height };
-  await page.locator('canvas').hover({ position });
-  await expect(page.locator('canvas')).toHaveCSS('cursor', 'pointer');
-  await page.locator('canvas').click({ position });
+  return { x: left * box.width, y: down * box.height };
+}
+
+/** Clicks the first of these places on the glass that can be pressed. Needs less motion. */
+async function clickGlass(page: Page, places: [x: number, y: number][]) {
+  const canvas = page.locator('canvas');
+  await expect(async () => {
+    for (const [x, y] of places) {
+      const position = await onCanvas(page, x, y);
+      await canvas.hover({ position });
+      if ((await canvas.evaluate((element) => element.style.cursor)) !== 'pointer') continue;
+      return canvas.click({ position });
+    }
+    throw new Error('Nothing here can be pressed.');
+  }).toPass({ timeout: 30_000 });
 }
 
 test('plays the opening on a first visit only, and a key skips it', async ({ page }) => {
@@ -124,6 +139,9 @@ test('takes a job advert, and shows what has focus', async ({ page }) => {
   await openShip(page, './automattic/lcp-images/');
   await page.getByRole('slider').focus();
   await expect(page.locator('.stage').getByText('LCP images: move it')).toBeVisible();
+  await openShip(page, './courseco/');
+  await page.locator('#words').getByRole('link', { name: 'Kohana' }).focus();
+  await expect(page.locator('.stage').getByText('Kohana')).toBeVisible();
 });
 
 test('leaves for the plain page and comes back', async ({ page }) => {
@@ -246,33 +264,46 @@ test.describe('with less motion', () => {
       (url) => url.hostname !== 'localhost',
       (route) => route.fulfill({ body: 'Elsewhere' }),
     );
-    const opens = async (y: number, address: string) => {
-      const [opened] = await Promise.all([
-        context.waitForEvent('page'),
-        clickGlass(page, MARGIN + 60, y),
-      ]);
-      await expect(opened).toHaveURL(address);
+    const opens = async (places: [number, number][], address: string) => {
+      const [opened] = await Promise.all([context.waitForEvent('page'), clickGlass(page, places)]);
+      await expect(opened).toHaveURL(new URL(address).href);
       await opened.close();
     };
+    const inList = (y: number): [number, number][] => [[MARGIN + 60, y]];
     await openShip(page, './projects/');
-    for (const [row, { href }] of projectLinks.entries()) await opens(535 + row * 92, href);
+    for (const [row, address] of destinations['projects/'].entries()) {
+      await opens(inList(535 + row * 92), address);
+    }
     await openShip(page, './links/');
-    const [github, linkedIn] = links;
-    await opens(535, github!.href);
-    await opens(639, linkedIn!.href);
+    for (const [row, address] of destinations['links/'].entries()) {
+      await opens(inList(535 + row * 104), address);
+    }
     const cv = page.waitForRequest(/\/cv\/sarsfield-liam-cv\.pdf$/);
-    await clickGlass(page, MARGIN + 60, 743);
+    await clickGlass(page, inList(743));
     await cv;
+
+    // A piece of work has its link after its other buttons, so it is the first from the right.
+    const fromTheRight = Array.from({ length: 48 }, (_, at): [number, number] => [
+      2060 - at * 40,
+      985,
+    ]);
+    for (const path of ['automattic/jetpack-boost/', 'automattic/lcp-images/'] as const) {
+      await openShip(page, path);
+      await opens(fromTheRight, destinations[path][0]!);
+    }
   });
 
   test('has no opening, no flights and no game', async ({ page }) => {
     await openShip(page, './');
     expect(await isOpening(page)).toBe(false);
     await expect(page.getByRole('link', { name: 'fly it yourself' })).toBeHidden();
-    const timeline = page.locator('.timeline');
-    expect(await sawFlight(page, () => timeline.getByText('Mackessy').press('Enter'))).toBe(false);
+    // The same way there and back, first without motion and then with it.
+    await openShip(page, './mackessy/');
+    const goTo = (stop: string) => () => page.locator('.timeline').getByText(stop).press('Enter');
+    expect(await sawFlight(page, goTo('CourseCo'))).toBe(false);
+    await expect(page).toHaveURL(/\/courseco\/$/);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    expect(await sawFlight(page, () => timeline.getByText('CourseCo').press('Enter'))).toBe(true);
+    expect(await sawFlight(page, goTo('Mackessy'))).toBe(true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openShip(page, './fly/');
     await expect(page.getByText('This game is off')).toBeAttached();
