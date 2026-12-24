@@ -99,7 +99,11 @@ async function launch() {
         xrayLine: () => stage.value?.xrayLine ?? 50,
         tint: (colour) => document.documentElement.style.setProperty('--lit', colour),
       },
-      { opening: state.route.page === 'home' && isFirstVisit(), onLost: showWords },
+      {
+        opening: state.route.page === 'home' && isFirstVisit(),
+        isSlow: document.documentElement.classList.contains('slow-ship'),
+        onLost: showWords,
+      },
     );
     if (stopShip) {
       document.documentElement.classList.add('can-have-ship');

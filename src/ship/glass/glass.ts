@@ -72,7 +72,8 @@ export class Glass {
     this.paintLines(age, lit, hovered);
     paintHover(pen, lit, hovered);
     if (focused) paintFocus(pen, focused);
-    if (!apart) this.paintPrompt(now, lit, typed, lastKeyAt, onWork);
+    const hasCursor = still || now % 1.1 < 0.65 || now - lastKeyAt < 0.5;
+    if (!apart) this.paintPrompt(lit, typed, hasCursor, onWork);
   }
 
   /** The screen as the ship opens: a prompt, and a word typed into it. */
@@ -181,7 +182,7 @@ export class Glass {
     pen.globalAlpha = 1;
   }
 
-  private paintPrompt(now: number, lit: string, typed: string, lastKeyAt: number, onWork: boolean) {
+  private paintPrompt(lit: string, typed: string, hasCursor: boolean, onWork: boolean) {
     const { pen } = this;
     const left = MARGIN + 4;
     const y = 1138;
@@ -195,7 +196,7 @@ export class Glass {
     pen.fillStyle = PALE;
     pen.fillText(typed, left + 52, y);
     const end = left + 58 + pen.measureText(typed).width;
-    if (now % 1.1 < 0.65 || now - lastKeyAt < 0.5) {
+    if (hasCursor) {
       pen.fillStyle = lit;
       pen.fillRect(end, 1098, 24, 50);
     }

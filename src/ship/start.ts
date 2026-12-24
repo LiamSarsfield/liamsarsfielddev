@@ -7,6 +7,8 @@ import { worldOf, worlds } from './worlds';
 
 export interface StartOptions {
   opening: boolean;
+  /** There is no graphics chip, so the processor draws the ship. */
+  isSlow: boolean;
   /** The graphics chip has taken the picture away. */
   onLost: () => void;
 }
@@ -48,7 +50,7 @@ export async function startShip(site: Site, deck: Deck, options: StartOptions) {
     ),
   ];
 
-  const loop = startLoop(ship, site, canvas);
+  const loop = startLoop(ship, site, canvas, options.isSlow);
   const stop = () => {
     loop.stop();
     disconnect();
@@ -76,15 +78,18 @@ const LOWEST_DETAIL = 0.42;
 const HIGHEST_DETAIL = 1.5;
 
 /** Draws the ship again and again, in as much detail as this computer can keep up with. */
-function startLoop(ship: ShipEngine, site: Site, canvas: HTMLCanvasElement) {
+function startLoop(ship: ShipEngine, site: Site, canvas: HTMLCanvasElement, isSlow: boolean) {
   let last = performance.now();
   let frameTime = 1000 / 60;
   let frames = 0;
   let request = 0;
   let isSeen = true;
   let limit = HIGHEST_DETAIL;
-  // Starts at about a million pixels, which most computers can draw in time.
-  let detail = Math.min(1, Math.sqrt(1e6 / (canvas.clientWidth * canvas.clientHeight || 1)));
+  // Starts at about a million pixels, which most graphics chips can draw in time. A processor can
+  // need a second for a frame like that, and would take most of a minute to work its way down.
+  let detail = isSlow
+    ? LOWEST_DETAIL
+    : Math.min(1, Math.sqrt(1e6 / (canvas.clientWidth * canvas.clientHeight || 1)));
 
   function adapt() {
     if (frameTime > TOO_SLOW && detail > LOWEST_DETAIL) {

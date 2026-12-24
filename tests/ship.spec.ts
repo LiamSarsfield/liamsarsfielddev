@@ -8,6 +8,9 @@ import { allTools, latestJob } from '../src/site/lookup';
 import { destinations } from './destinations';
 import { goTo } from './goTo';
 
+// Without a graphics chip each page takes seconds to draw, and some tests open three.
+test.describe.configure({ timeout: 120_000 });
+
 // The brief for this site: mouse, touch and keyboard all work the ship, the opening plays on a first
 // visit only and can be skipped, less motion means no flights and no game, and the plain page is
 // there for whoever wants it.
@@ -36,6 +39,20 @@ const firstPicture = (page: Page) =>
 const isOpening = async (page: Page) => (await page.locator('.site.opening').count()) > 0;
 
 const visited = (page: Page) => page.addInitScript(() => localStorage.setItem('visited', 'yes'));
+
+/**
+ * Lets a browser that draws with the processor say that it has a graphics chip. The site only offers
+ * the ship to one without, and starts it in the lowest detail.
+ */
+const claimGraphicsChip = (page: Page) =>
+  page.addInitScript(() => {
+    const UNMASKED_RENDERER = 0x9246;
+    const { prototype } = WebGL2RenderingContext;
+    prototype.getParameter = new Proxy(Reflect.get(prototype, 'getParameter'), {
+      apply: (real, gl, [name]) =>
+        name === UNMASKED_RENDERER ? 'A graphics chip' : Reflect.apply(real, gl, [name]),
+    });
+  });
 
 /**
  * Whether a flight began while `go` ran. The small ship on the timeline shows one, but only between
@@ -168,15 +185,7 @@ test('leaves for the plain page and comes back', async ({ page }) => {
 
 test('brings the ship to a visitor who came to the plain page first', async ({ page }) => {
   await visited(page);
-  await page.addInitScript(() => {
-    // The ship is only offered here to a browser with a graphics chip, so this one names one.
-    const UNMASKED_RENDERER = 0x9246;
-    const { prototype } = WebGL2RenderingContext;
-    prototype.getParameter = new Proxy(Reflect.get(prototype, 'getParameter'), {
-      apply: (real, gl, [name]) =>
-        name === UNMASKED_RENDERER ? 'A graphics chip' : Reflect.apply(real, gl, [name]),
-    });
-  });
+  await claimGraphicsChip(page);
   await page.goto('./plain/');
   await page.getByRole('button', { name: 'Bring the ship back' }).click();
   await expect(page.locator('.site.drawing')).toBeVisible({ timeout: 40_000 });
@@ -224,7 +233,6 @@ test.describe('on a phone', () => {
   });
 
   test('keeps the timeline clear of the game, from its start to its end', async ({ page }) => {
-    test.setTimeout(120_000);
     await visited(page);
     await openShip(page, './fly/');
     const isClear = async () => {
@@ -244,8 +252,8 @@ test.describe('on a phone', () => {
   });
 
   test('draws less when frames are slow, and nothing out of view', async ({ page }) => {
-    test.setTimeout(120_000);
     await visited(page);
+    await claimGraphicsChip(page);
     await page.addInitScript(() => {
       const drawn = { frames: 0, width: 0 };
       Object.assign(window, { drawn });
