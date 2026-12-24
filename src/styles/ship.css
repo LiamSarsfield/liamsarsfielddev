@@ -174,38 +174,57 @@
   color: #0a0c12;
 }
 
-.xray-line {
-  appearance: none;
-  background: none;
-  height: 100%;
+.xray {
+  /* In Firefox a slider's thumb takes no height from the ship, so the line is made too tall and cut. */
+  clip-path: inset(0);
   inset: 0;
-  margin: 0;
-  /* Chromium allows no pinch on a slider, and this one covers the ship. So only its line is pressed. */
   pointer-events: none;
   position: absolute;
+}
+
+.xray input {
+  appearance: none;
+  background: none;
+  display: block;
+  height: 100%;
+  margin: 0;
+  /* Chromium allows no pinch that begins on a slider. So the grip above it is what is dragged. */
+  pointer-events: none;
   width: 100%;
 }
 
-.xray-line::-webkit-slider-runnable-track {
+.xray input:focus-visible {
+  outline-offset: -2px;
+}
+
+.xray input::-webkit-slider-runnable-track {
   height: 100%;
 }
 
-.xray-line::-webkit-slider-thumb {
+.xray input::-webkit-slider-thumb {
   appearance: none;
   background: linear-gradient(90deg, transparent 12px, #fff 12px 14px, transparent 14px);
-  cursor: ew-resize;
   height: 100%;
-  pointer-events: auto;
   width: 26px;
 }
 
-.xray-line::-moz-range-thumb {
+.xray input::-moz-range-thumb {
   background: linear-gradient(90deg, transparent 12px, #fff 12px 14px, transparent 14px);
   border: 0;
   border-radius: 0;
-  cursor: ew-resize;
   height: 200vh;
+  width: 26px;
+}
+
+/* As wide as the slider's own thumb, and always over it. */
+.xray .grip {
+  bottom: 0;
+  cursor: ew-resize;
+  left: calc(var(--share) * (100% - 26px));
   pointer-events: auto;
+  position: absolute;
+  top: 0;
+  touch-action: pan-y pinch-zoom;
   width: 26px;
 }
 

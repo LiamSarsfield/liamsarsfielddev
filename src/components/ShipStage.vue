@@ -14,15 +14,23 @@
     <LayerNotes v-if="state.route.page === 'ship'" ref="notes" :slug="state.route.job" />
     <p class="caption" :class="{ on: caption }" role="status">{{ caption }}</p>
     <p v-if="state.focusName" class="focused" aria-hidden="true">{{ state.focusName }}</p>
-    <input
-      v-show="state.xray && state.route.page === 'ship'"
-      v-model.number="xrayLine"
-      class="xray-line"
-      type="range"
-      min="0"
-      max="100"
-      :aria-label="ui.line"
-    />
+    <div v-show="state.xray && state.route.page === 'ship'" class="xray">
+      <input
+        ref="slider"
+        v-model.number="xrayLine"
+        type="range"
+        min="0"
+        max="100"
+        :aria-label="ui.line"
+      />
+      <span
+        class="grip"
+        :style="{ '--share': xrayLine / 100 }"
+        @mousedown.prevent
+        @pointerdown="holdLine"
+        @pointermove="dragLine"
+      ></span>
+    </div>
     <template v-if="state.flight.phase !== 'off'">
       <button
         v-for="side in [-1, 1] as const"
@@ -57,6 +65,7 @@
 import { computed, ref, useTemplateRef } from 'vue';
 import { flight, ui } from '../content';
 import { WAVES } from '../ship/flight';
+import { clamp } from '../ship/maths';
 import { latestJob } from '../site/lookup';
 import { useSite } from '../site/site';
 import LayerNotes from './LayerNotes.vue';
@@ -66,6 +75,7 @@ const { state, nudge, open } = useSite();
 const canvas = useTemplateRef('canvas');
 const prompt = useTemplateRef('prompt');
 const notes = useTemplateRef('notes');
+const slider = useTemplateRef('slider');
 const xrayLine = ref(33);
 const rocks = WAVES.length;
 
@@ -80,6 +90,21 @@ const message = computed(() => {
 /** A pointer already steered on the way down. Only a key press arrives with no click count. */
 function onPaddleKey(event: MouseEvent, side: -1 | 1) {
   if (event.detail === 0) nudge(side);
+}
+
+/** The arrow keys go on from where the pointer leaves the line. */
+function holdLine(event: PointerEvent) {
+  if (event.button) return;
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  slider.value?.focus({ preventScroll: true });
+}
+
+function dragLine({ clientX, currentTarget, isPrimary, pointerId }: PointerEvent) {
+  const grip = currentTarget as HTMLElement;
+  if (!isPrimary || !grip.hasPointerCapture(pointerId)) return;
+  const ship = grip.parentElement!.getBoundingClientRect();
+  const share = (clientX - ship.left - grip.offsetWidth / 2) / (ship.width - grip.offsetWidth);
+  xrayLine.value = Math.round(100 * clamp(share));
 }
 
 defineExpose({ canvas, prompt, notes, xrayLine });

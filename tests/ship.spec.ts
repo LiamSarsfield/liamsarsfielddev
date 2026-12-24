@@ -206,30 +206,58 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
-  // The brief asks that zoom works, also while the line between maths and picture covers the ship.
-  test('grows with a pinch, also with the line across the ship', async ({ page, context }) => {
+  /** Shows the line between maths and picture. Returns its middle, and how to touch the page. */
+  async function showLine(page: Page) {
     await visited(page);
     await openShip(page, './ship/');
-    const { width, height } = (await page.locator('canvas').boundingBox())!;
-    const devtools = await context.newCDPSession(page);
-    const pinch = async () => {
-      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...apart: number[]) =>
-        devtools.send('Input.dispatchTouchEvent', {
-          type,
-          touchPoints: apart.flatMap((gap) => [
-            { x: width / 2 - gap, y: height / 2, id: 0 },
-            { x: width / 2 + gap, y: height / 2, id: 1 },
-          ]),
-        });
-      await touch('touchStart', 25);
-      for (let gap = 35; gap <= 95; gap += 10) await touch('touchMove', gap);
-      await touch('touchEnd');
-    };
-    const scale = () => page.evaluate(() => visualViewport!.scale);
     await page.getByRole('button', { name: 'see how it is drawn' }).tap();
-    await expect(page.getByRole('slider', { name: 'Move the line' })).toBeVisible();
-    await pinch();
-    await expect.poll(scale).toBeGreaterThan(1.5);
+    await expect(page.getByRole('slider', { name: 'Move the line' })).toHaveValue('33');
+    const line = (await page.locator('.grip').boundingBox())!;
+    const y = line.y + line.height / 2;
+    const devtools = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...places: number[]) =>
+      devtools.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: places.map((x, id) => ({ x, y, id })),
+      });
+    const isLine = (x: number) =>
+      page.evaluate((at) => document.elementFromPoint(...at)!.matches('.grip'), [x, y] as const);
+    return { middle: line.x + line.width / 2, touch, isLine };
+  }
+
+  // The brief asks that zoom works, also while the line between maths and picture covers the ship.
+  for (const { where, onLine } of [
+    { where: 'beside the line', onLine: false },
+    { where: 'on the line', onLine: true },
+  ]) {
+    test(`grows with a pinch that begins ${where} across the ship`, async ({ page }) => {
+      const { middle, touch, isLine } = await showLine(page);
+      const first = onLine ? middle : middle + 40;
+      expect(await isLine(first)).toBe(onLine);
+      await touch('touchStart', first);
+      await touch('touchStart', first, first + 50);
+      for (let apart = 10; apart <= 100; apart += 10) {
+        await touch('touchMove', first - apart / 2, first + 50 + apart);
+      }
+      await touch('touchEnd');
+      await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(1.5);
+    });
+  }
+
+  // The brief asks that touch and keyboard both work each control.
+  test('moves the line with one finger, and on from there with the arrow keys', async ({
+    page,
+  }) => {
+    const { middle, touch } = await showLine(page);
+    const line = page.getByRole('slider', { name: 'Move the line' });
+    await touch('touchStart', middle);
+    for (let x = middle + 20; x < 286; x += 20) await touch('touchMove', x);
+    await touch('touchMove', 286);
+    await touch('touchEnd');
+    // The line's middle goes from 13 to 377 pixels, and 286 is three quarters of the way.
+    await expect(line).toHaveValue('75');
+    await page.keyboard.press('ArrowLeft');
+    await expect(line).toHaveValue('74');
   });
 
   test('keeps the timeline clear of the game, from its start to its end', async ({ page }) => {
