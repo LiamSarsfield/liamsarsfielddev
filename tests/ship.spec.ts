@@ -12,8 +12,10 @@ import { goTo } from './goTo';
 test.describe.configure({ timeout: 120_000 });
 
 // The brief for this site: mouse, touch and keyboard all work the ship, the opening plays on a first
-// visit only and can be skipped, less motion means no flights and no game, and the plain page is
-// there for whoever wants it.
+// visit only and can be skipped, a first visit loads at most 350 KB, less motion means no flights and
+// no game, and the plain page is there for whoever wants it.
+
+const FIRST_VISIT_LIMIT = 350_000;
 
 /** Opens a page with the ship drawn, also by a browser without a graphics chip. */
 async function openShip(page: Page, path: string) {
@@ -127,6 +129,23 @@ test('plays the opening on a first visit only, and a key skips it', async ({ pag
 
   await openShip(page, './');
   expect(await isOpening(page)).toBe(false);
+});
+
+// Here and not with the pages, because the ship is most of it, and Firefox cannot draw the ship on a
+// machine without a graphics chip.
+test('loads no more than 350 KB on a first visit', async ({ page }) => {
+  const sizes = new Map<string, Promise<number>>();
+  page.on('response', (response) => {
+    sizes.set(
+      response.url(),
+      response.body().then((body) => body.length),
+    );
+  });
+  await openShip(page, './');
+  await page.waitForLoadState('networkidle');
+  expect([...sizes.keys()].join()).toMatch(/\/start-[^/]*\.js/);
+  const total = (await Promise.all(sizes.values())).reduce((sum, size) => sum + size, 0);
+  expect(total).toBeLessThanOrEqual(FIRST_VISIT_LIMIT);
 });
 
 test('goes where a visitor types', async ({ page }) => {
