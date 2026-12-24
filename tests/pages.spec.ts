@@ -1,0 +1,142 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { site } from '../src/content';
+import { destinations } from './destinations';
+import { goTo } from './goTo';
+
+// The brief for this site: each page has its own address and the back button works, nothing scrolls
+// sideways from 320 to 1920 pixels, contrast is at least 4.5 to 1, and every word is there without
+// scripts or graphics.
+
+/** Every page's address, relative to where the site is published. */
+async function everyPath(page: Page) {
+  const map = await (await page.request.get('sitemap.xml')).text();
+  return [...map.matchAll(/<loc>https:\/\/[^/]+\/(.*?)<\/loc>/g)].map(([, path = '']) => path);
+}
+
+test('has an address for each page, and the back button follows them', async ({ page }) => {
+  await page.goto('./#/');
+  const heading = page.locator('#words h1');
+  await expect(heading).toHaveText('Liam Sarsfield');
+
+  // The words can be under the ship, so the links are followed with the keyboard.
+  await page.getByRole('navigation', { name: 'My work' }).getByText('WP Engine').press('Enter');
+  await expect(page).toHaveURL(/\/wp-engine\/$/);
+  await expect(page).toHaveTitle('WP Engine · Liam Sarsfield');
+  await page.locator('#words').getByText('Lower latency').first().press('Enter');
+  await expect(page).toHaveURL(/\/wp-engine\/lower-latency\/$/);
+  await expect(heading).toHaveText('Lower latency');
+
+  await page.goBack();
+  await expect(heading).toHaveText('WP Engine');
+  await page.goBack();
+  await expect(heading).toHaveText('Liam Sarsfield');
+  await page.goForward();
+  await page.reload();
+  await expect(heading).toHaveText('WP Engine');
+});
+
+test('never scrolls sideways', async ({ page }) => {
+  // The ship's picture has no say in the layout, and a machine without a graphics chip would need
+  // more time to draw it for every page and width than a test may take.
+  await page.addInitScript(() => {
+    WebGL2RenderingContext.prototype.drawArrays = () => {};
+  });
+  await page.goto('./');
+  const paths = await everyPath(page);
+  expect(paths.length).toBeGreaterThan(60);
+  for (const path of paths) {
+    await goTo(page, path);
+    for (const width of [320, 390, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 700 });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(wide, `${path || 'home'} at ${width} pixels`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('has enough contrast, and names for its links and buttons', async ({ page }) => {
+  await page.goto('./plain/');
+  const paths = [
+    'plain/',
+    '',
+    'automattic/',
+    'mackessy/weather-lookup/',
+    'tools/',
+    'match/',
+    'help/',
+  ];
+  for (const path of [...paths, 'ship/wp-engine/', 'find-the-biggest/', 'next/', 'info/']) {
+    await goTo(page, path);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(
+      violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)]),
+      path || 'home',
+    ).toEqual([]);
+  }
+});
+
+test('has a real picture to share, a CV and an icon', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    site.description,
+  );
+  for (const [file, type] of [
+    ['share.jpg', 'image/jpeg'],
+    ['cv/sarsfield-liam-cv.pdf', 'application/pdf'],
+    ['favicon.svg', 'image/svg+xml'],
+  ] as const) {
+    const answer = await page.request.get(file);
+    expect(answer.headers()['content-type']).toBe(type);
+  }
+});
+
+test('opens its links to other sites in a new tab, and the CV', async ({ page, context }) => {
+  await context.route(
+    (url) => url.hostname !== 'localhost',
+    (route) => route.fulfill({ body: 'Elsewhere' }),
+  );
+  const pages = { 'plain/': Object.values(destinations).flat(), ...destinations };
+  for (const [path, addresses] of Object.entries(pages)) {
+    await page.goto(path);
+    const words = page.locator('main:visible');
+    for (const address of addresses) {
+      const link = words.locator(`a[href="${address}"]`).first();
+      await expect(link, path).toBeAttached();
+      const [opened] = await Promise.all([context.waitForEvent('page'), link.press('Enter')]);
+      await expect(opened).toHaveURL(new URL(address).href);
+      await opened.close();
+    }
+  }
+  await page.goto('./plain/');
+  const cv = page.waitForRequest(/\/cv\/sarsfield-liam-cv\.pdf$/);
+  await page.getByRole('link', { name: 'CV' }).press('Enter');
+  expect((await page.request.get((await cv).url())).status()).toBe(200);
+});
+
+test.describe('without WebGL, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('offers only what works without the ship', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto('./help/');
+    const button = (name: RegExp) => page.getByRole('button', { name });
+    await expect(button(/^tools/)).toBeVisible();
+    for (const name of [/^type$/, /^out/, /^xray/, /^request/, /^trace/, /^apart/, /^fly/]) {
+      await expect(button(name)).toHaveCount(0);
+    }
+  });
+});
+
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('shows the words of a page', async ({ page }) => {
+    await page.goto('./automattic/lcp-images/');
+    await expect(page.getByText('up to 50% lower LCP time').first()).toBeVisible();
+    await expect(page.getByText('Led the feature and built the system').first()).toBeVisible();
+  });
+});

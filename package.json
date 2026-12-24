@@ -1,47 +1,43 @@
 {
   "name": "liamsarsfielddev",
-  "version": "0.0.1",
-  "description": "A Quasar Project",
-  "productName": "Quasar App",
+  "version": "1.0.0",
+  "description": "The website of Liam Sarsfield, Software Engineer: a laptop-shaped ship in space",
   "author": "LiamSarsfield",
   "type": "module",
   "private": true,
   "scripts": {
-    "lint": "eslint -c ./eslint.config.js \"./src*/**/*.{ts,js,cjs,mjs,vue}\"",
-    "format": "prettier --write \"**/*.{js,ts,vue,scss,html,md,json}\" --ignore-path .gitignore",
-    "test": "echo \"No test specified\" && exit 0",
-    "dev": "quasar dev",
-    "build": "quasar build",
-    "postinstall": "quasar prepare"
+    "dev": "vite",
+    "build": "vite build && vite build --ssr src/entry-server.ts --outDir dist/server && node scripts/prerender.js",
+    "preview": "vite preview --outDir dist/spa",
+    "lint": "eslint .",
+    "typecheck": "vue-tsc --noEmit",
+    "format": "prettier --write \"**/*.{js,ts,vue,css,html,md,json,yml}\" --ignore-path .gitignore",
+    "test": "vitest run",
+    "test:browser": "playwright test"
   },
   "dependencies": {
-    "@quasar/extras": "^1.16.4",
-    "axios": "^1.2.1",
-    "pinia": "^3.0.1",
-    "quasar": "^2.16.0",
-    "vue": "3.5.20",
-    "vue-command": "^35.2.1",
-    "vue-router": "^4.0.12"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@eslint/js": "^9.14.0",
-    "@quasar/app-vite": "^2.1.0",
-    "@types/node": "^20.5.9",
-    "@vitejs/plugin-vue-jsx": "^5.1.1",
-    "@vue/eslint-config-prettier": "^10.1.0",
-    "@vue/eslint-config-typescript": "^14.4.0",
-    "autoprefixer": "^10.4.2",
-    "eslint": "^9.14.0",
-    "eslint-plugin-vue": "^9.30.0",
-    "globals": "^15.12.0",
-    "prettier": "^3.3.3",
-    "typescript": "^5.9.2",
-    "vite-plugin-checker": "^0.9.0",
-    "vue-tsc": "^2.0.29"
+    "@axe-core/playwright": "~4.13.0",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^20.19.43",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "@vue/eslint-config-typescript": "^14.9.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.4"
   },
   "engines": {
-    "node": "^28 || ^26 || ^24 || ^22 || ^20",
-    "npm": ">= 6.13.4",
+    "node": "^20.19 || ^22.12 || >=24",
     "yarn": ">= 1.21.1"
   }
 }

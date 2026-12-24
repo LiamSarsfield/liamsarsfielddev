@@ -2,20 +2,10 @@
 .thumbs.db
 node_modules
 
-# Quasar core related directories
-.quasar
+# What a build and the browser tests write
 /dist
-/quasar.config.*.temporary.compiled*
-
-# Cordova related directories and files
-/src-cordova/node_modules
-/src-cordova/platforms
-/src-cordova/plugins
-/src-cordova/www
-
-# Capacitor related directories and files
-/src-capacitor/www
-/src-capacitor/node_modules
+/test-results
+/playwright-report
 
 # Log files
 npm-debug.log*

@@ -1,25 +1,88 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+## What this is
 
-Source lives under `src/`. Use `src/pages` for route-level screens, `src/components` for reusable UI, and `src/layouts` for shell wrappers. Global styling belongs in `src/css`, while Quasar boot files reside in `src/boot` for app-wide services. Shared state goes through Pinia stores in `src/stores`. Static assets such as icons or images should go in `src/assets`, and anything that must ship untouched belongs in `public/`. Router configuration is centralised in `src/router`.
+A portfolio as a laptop-shaped ship in space. Vue 3 renders the words, and WebGL2 shaders draw the
+ship. Every page is written to its own HTML file at build time, so its words are there before any
+script runs.
 
-## Build, Test, and Development Commands
+## Change the words
 
-Install dependencies with `yarn install` (runs `quasar prepare`). Use `yarn dev` to start the Quasar Vite dev server with hot reload. Run `yarn build` to produce the production bundle in `dist/`. Check lint rules with `yarn lint`, and format files using `yarn format`. Execute `yarn test` as a placeholder until automated tests are added; implementors should replace the stub when adding coverage.
+Every word on the site lives in `src/content.ts`. Never write a word a visitor reads anywhere else.
+Only add facts that Liam gave: ask when a number, a date or a tool is missing.
 
-## Coding Style & Naming Conventions
+### Add a job
 
-The project targets modern Vue 3 + TypeScript. Prettier (`.prettierrc.json`) enforces two-space indentation, single quotes in scripts, and trailing commas where valid. Keep Vue single-file component sections ordered as template, script, then style. Name components with PascalCase (`InfoCard.vue`), composables with `use` prefixes, and stores with `useXStore`. Environment files follow the `quasar.config.ts` conventions.
+1. Add an object to the end of `jobs` in `src/content.ts`. The `Job` type says what each field is.
+   For `layout`, `ledger` is ready-made and fits any job.
+2. Give the job that was the latest its end year in `to`. Only the last job has `to: null`.
+3. Give each piece of work a `slug`, `name`, `summary` and `points`. `result`, `links` and `example`
+   are optional. Without an `example` its page shows the words alone.
+4. Update what else names the latest job: `site`, `home`, `info`, and `subjects` if it fits one.
+5. If a tool is new, add it to a layer in `layers`, and to `chartTools` if it belongs in the chart.
+   Add other spellings of it to `toolAliases`. Remove it from `otherTools` if it is there.
+6. Run `yarn test`. It fails if a part of the job is missing.
+7. Run `yarn build && yarn preview`, and look at the job's pages.
 
-## Testing Guidelines
+The timeline, addresses, plain page, tools pages and "play my career" follow by themselves. A new
+job gets a ready-made planet. To design one, add it to `drawn` in `src/ship/worlds.ts`.
 
-Testing is not yet configured; prefer Vitest plus @testing-library/vue when adding suites. Place component tests near their sources (e.g., `src/components/__tests__/InfoCard.spec.ts`). Mirror the filename of the unit under test, and ensure each suite can run via an updated `yarn test`. Aim for meaningful assertions around rendered output and store behaviour.
+### Add an example
 
-## Commit & Pull Request Guidelines
+A piece of work can use a drawing from `src/ship/scenes.ts`: `example.scene` is its name. A new
+drawing needs three things: a name and place in `scenes.ts`, a branch with its `id` in
+`src/ship/shaders/examples.glsl`, and its captions in `content.ts`.
 
-Commits in history use concise, action-first statements (e.g., "Fix chip behaviour and styling"). Follow that tone, capitalising the first word and omitting trailing punctuation. Group related changes into a single commit to keep history clean. Pull requests should describe the user-visible impact, list key changes, link any relevant issues, and include screenshots or GIFs for UI updates. Note follow-up work explicitly in the description so reviewers can track future tasks.
+## Project structure
 
-## Environment & Configuration Tips
+- `src/content.ts`: the words.
+- `src/site`: addresses, typed commands and what the visitor has done. No drawing, no DOM.
+- `src/components`: the page. `words/` has one component for each kind of page.
+- `src/ship`: the drawn ship. `start.ts` begins it, `ship.ts` decides each frame, `glass/` writes
+  its screen, `gl/` talks to WebGL and `shaders/` draws.
+- `src/styles`: `ship.css` needs the ship, `plain.css` is the plain page.
+- `scripts`: `prerender.js` writes the pages, `glsl.ts` packs the shaders.
+- `public`: copied as it is. `tests`: browser tests.
 
-Use the Node ranges declared in `package.json` (`^20` and newer). Copy `.env.example` to `.env` if environment variables are introduced, and document new keys in `README.md`. When adding Quasar plugins, update both `quasar.config.ts` and any boot files to keep configuration discoverable.
+## Keep these true
+
+- `vue` is the only dependency that is sent to visitors. A first visit loads at most 350,000 bytes
+  before compression, and a browser test measures it.
+- The site works without the ship. `SiteState` in `src/site/site.ts` holds everything, and the ship
+  only draws it.
+- Every command that can be typed has a button, and typing is never needed.
+- With reduced motion there are no flights and no game, also when a visitor turns it on halfway.
+  Read `state.still`, and change it with `setStill`.
+- What needs the ship or motion is hidden without it, with the classes `needs-ship` and
+  `needs-motion`.
+- On a wide window the words lie hidden behind the ship. A control there needs a `data-key` with a
+  twin on the glass, which gets a ring while the control has the focus. Without a twin its name is
+  shown over the ship. `src/ship/focus.ts` reads the control anew for each frame.
+- Text keeps a contrast of at least 4.5 to 1.
+- In a shader, keep `dFdx`, `dFdy` and `fwidth` outside branches. A shader has to compile in a
+  fraction of a second, so give a new drawing its own `id` and it is compiled only when needed.
+
+## Commands
+
+`yarn dev`, `yarn typecheck`, `yarn lint`, `yarn test`, `yarn build`, `yarn test:browser` (needs a
+build) and `yarn format`. Development packages have to install on Node 20, which publishes the site.
+`package.json` therefore holds `@axe-core/playwright` below its newest version. After a change to
+`yarn.lock`, run `yarn install --frozen-lockfile` with Node 20.
+
+## Coding style
+
+Prettier and ESLint decide the style. Components are PascalCase, with template, script, then style.
+Name things in plain words. Write a comment only for what the code cannot show, such as a unit, an
+order that matters or a browser's fault.
+
+## Testing
+
+Unit tests are in `__tests__` beside their source. Browser tests are in `tests`, and run against the
+built site. A machine without a graphics chip is offered the words first, so those tests press "Show
+it anyway".
+
+## Commits and pull requests
+
+Use short, action-first subjects with a capital and no full stop, such as "Fix chip behaviour and
+styling". A pull request says what changes for visitors, with pictures of any page that looks
+different. A push to `main` publishes the site.

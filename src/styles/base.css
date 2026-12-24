@@ -1,0 +1,182 @@
+/* What every page shares, with the ship or without it. */
+
+@font-face {
+  font-family: ship-mono;
+  src: url('../fonts/mono.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: ship-body;
+  src: url('../fonts/b612.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: ship-display;
+  src: url('../fonts/ship.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* The fallbacks take the same room as the real fonts, so nothing moves when those arrive. */
+@font-face {
+  font-family: mono-fallback;
+  src: local('Courier New'), local('Liberation Mono'), local('Cousine');
+  size-adjust: 108%;
+  ascent-override: 87%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: display-fallback;
+  src: local('Arial Narrow'), local('Liberation Sans Narrow'), local('Arial');
+  ascent-override: 98%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --ink: #17171a;
+  --paper: #ece4d6;
+  --space: #05070c;
+  --pale: #f7f4ee;
+  --orange: #a63f08;
+  /* The planet's colour. The ship changes it at each stop. */
+  --lit: #ff9a80;
+  --text: var(--ink);
+  --mark: var(--orange);
+  --line: rgb(23 23 26 / 25%);
+  --mono: ship-mono, mono-fallback, monospace;
+  --display: ship-display, display-fallback, sans-serif;
+
+  background: var(--paper);
+  color: var(--text);
+  font: 400 1rem/1.55 var(--mono);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font: 400 1.75rem/1.1 var(--display);
+  text-wrap: balance;
+}
+
+a,
+button {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  text-align: start;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 3px;
+}
+
+/* The words take focus when a new page opens. They are not something to press. */
+main:focus-visible,
+.plain:focus-visible {
+  outline: 0;
+}
+
+.unseen {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+::selection {
+  background: var(--mark);
+  color: var(--paper);
+}
+
+.ship ::selection {
+  color: var(--space);
+}
+
+.skip {
+  background: var(--ink);
+  color: var(--pale);
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  position: absolute;
+  top: 0.5rem;
+  transform: translateY(-200%);
+  z-index: 9;
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.button {
+  background: var(--orange);
+  border-radius: 4px;
+  color: #fff;
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  text-decoration: none;
+}
+
+/* What only works in some browsers, or only means something there. */
+html:not(.ship) .needs-ship,
+html:not(.ship) .stage,
+html:not(.ship) .controls,
+html:not(.ship) .timeline-ship,
+html:not(.can-have-ship) .can-have-ship.button,
+html:not(.slow-ship) .slow,
+.ship .slow,
+[data-page='plain'] .slow,
+.ship .without-ship {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .needs-motion {
+    display: none;
+  }
+}
