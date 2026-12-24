@@ -66,8 +66,8 @@ drawing needs three things: a name and place in `scenes.ts`, a branch with its `
 
 `yarn dev`, `yarn typecheck`, `yarn lint`, `yarn test`, `yarn build`, `yarn test:browser` (needs a
 build) and `yarn format`. Development packages have to install on Node 20, which publishes the site.
-`package.json` therefore holds `@axe-core/playwright` and `@vue/test-utils` below their newest
-versions. After a change to `yarn.lock`, run `yarn install --frozen-lockfile` with Node 20.
+`package.json` therefore holds `@axe-core/playwright` below its newest version. After a change to
+`yarn.lock`, run `yarn install --frozen-lockfile` with Node 20.
 
 ## Coding style
 
