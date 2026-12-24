@@ -19,7 +19,7 @@
     "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.11.3",
+    "@axe-core/playwright": "~4.13.0",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@testing-library/vue": "^8.1.0",
@@ -36,6 +36,9 @@
     "vite": "^8.4.5",
     "vitest": "^4.1.12",
     "vue-tsc": "^3.4.4"
+  },
+  "resolutions": {
+    "@vue/test-utils": "~2.4.11"
   },
   "engines": {
     "node": "^20.19 || ^22.12 || >=24",
